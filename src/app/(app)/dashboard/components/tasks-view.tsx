@@ -163,6 +163,8 @@ function CreateTaskDialog({ children, onTaskCreate, teamMembers }: { children: R
 export function TasksView({ userId }: { userId: string }) {
   const [data, setData] = useState<{ assignedTasks: Task[]; personalTasks: Task[]; team: AppUser[] } | null>(null);
   const [loading, setLoading] = useState(true);
+  const { appUser, isManager } = useAuth();
+
 
   const [optimisticTasks, setOptimisticTasks] = useOptimistic(
     data,
@@ -175,8 +177,6 @@ export function TasksView({ userId }: { userId: string }) {
       };
     }
   );
-
-  const { isManager } = useAuth();
 
   const fetchData = async () => {
     try {
@@ -205,8 +205,9 @@ export function TasksView({ userId }: { userId: string }) {
 
   const openAssignedTasks = optimisticTasks?.assignedTasks.filter(t => !t.completed) ?? [];
   const completedAssignedTasks = optimisticTasks?.assignedTasks.filter(t => t.completed) ?? [];
-  const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => !t.completed) ?? [];
+  const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => !t.completed)_ ?? [];
   const completedPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.completed) ?? [];
+  const isHM = appUser?.role === 'hm';
 
   return (
     <Card>
@@ -228,27 +229,9 @@ export function TasksView({ userId }: { userId: string }) {
         </CreateTaskDialog>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="assigned">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="assigned"><FilePenLine className="mr-2 h-4 w-4" /> Assigned Tasks</TabsTrigger>
-            <TabsTrigger value="personal"><User className="mr-2 h-4 w-4" /> Personal Tasks</TabsTrigger>
-          </TabsList>
-          <TabsContent value="assigned" className="mt-6 space-y-6">
-            <div>
-              <h3 className="text-base font-semibold text-foreground mb-2">To Do ({openAssignedTasks.length})</h3>
-              <TaskList tasks={openAssignedTasks} onToggle={handleToggleTask} />
-            </div>
-            {completedAssignedTasks.length > 0 && (
-              <div>
-                <h3 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-accent" />
-                    Completed ({completedAssignedTasks.length})
-                </h3>
-                <TaskList tasks={completedAssignedTasks} onToggle={handleToggleTask} />
-              </div>
-            )}
-          </TabsContent>
-          <TabsContent value="personal" className="mt-6 space-y-6">
+      {isHM ? (
+          <div className="mt-6 space-y-6">
+             <h3 className="text-lg font-semibold text-foreground mb-2 flex items-center gap-2"><User className="mr-2 h-5 w-5" /> Personal Tasks</h3>
             <div>
                 <h3 className="text-base font-semibold text-foreground mb-2">To Do ({openPersonalTasks.length})</h3>
                 <TaskList tasks={openPersonalTasks} onToggle={handleToggleTask} />
@@ -262,9 +245,47 @@ export function TasksView({ userId }: { userId: string }) {
                     <TaskList tasks={completedPersonalTasks} onToggle={handleToggleTask} />
                 </div>
             )}
-          </TabsContent>
-        </Tabs>
+          </div>
+        ) : (
+          <Tabs defaultValue="assigned">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="assigned"><FilePenLine className="mr-2 h-4 w-4" /> Assigned Tasks</TabsTrigger>
+              <TabsTrigger value="personal"><User className="mr-2 h-4 w-4" /> Personal Tasks</TabsTrigger>
+            </TabsList>
+            <TabsContent value="assigned" className="mt-6 space-y-6">
+              <div>
+                <h3 className="text-base font-semibold text-foreground mb-2">To Do ({openAssignedTasks.length})</h3>
+                <TaskList tasks={openAssignedTasks} onToggle={handleToggleTask} />
+              </div>
+              {completedAssignedTasks.length > 0 && (
+                <div>
+                  <h3 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
+                      <CheckCircle2 className="h-5 w-5 text-accent" />
+                      Completed ({completedAssignedTasks.length})
+                  </h3>
+                  <TaskList tasks={completedAssignedTasks} onToggle={handleToggleTask} />
+                </div>
+              )}
+            </TabsContent>
+            <TabsContent value="personal" className="mt-6 space-y-6">
+              <div>
+                  <h3 className="text-base font-semibold text-foreground mb-2">To Do ({openPersonalTasks.length})</h3>
+                  <TaskList tasks={openPersonalTasks} onToggle={handleToggleTask} />
+              </div>
+              {completedPersonalTasks.length > 0 && (
+                  <div>
+                      <h3 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
+                          <CheckCircle2 className="h-5 w-5 text-accent" />
+                          Completed ({completedPersonalTasks.length})
+                      </h3>
+                      <TaskList tasks={completedPersonalTasks} onToggle={handleToggleTask} />
+                  </div>
+              )}
+            </TabsContent>
+          </Tabs>
+        )}
       </CardContent>
     </Card>
   );
 }
+
