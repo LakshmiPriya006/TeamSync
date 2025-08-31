@@ -10,7 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import {generateTasks, GenerateTasksOutput, GenerateTasksOutputSchema} from './generate-tasks-flow';
+import {generateTasks, GenerateTasksOutput} from './generate-tasks-flow';
 
 const RecommendOptimalManagerInputSchema = z.object({
   newUserSkills: z.array(z.string()).describe('The skills of the new user.'),
@@ -63,7 +63,16 @@ const generateTasksTool = ai.defineTool(
     inputSchema: z.object({
       userSkills: z.array(z.string()).describe('The skills of the new user.'),
     }),
-    outputSchema: GenerateTasksOutputSchema,
+    outputSchema: z.object({
+      tasks: z
+        .array(
+          z.object({
+            title: z.string().describe('The title of the task.'),
+            description: z.string().describe('The description of the task.'),
+          })
+        )
+        .describe('A list of tasks for the new user.'),
+    }),
   },
   async (input) => {
     return await generateTasks(input);
