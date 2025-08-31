@@ -163,7 +163,7 @@ function CreateTaskDialog({ children, onTaskCreate, teamMembers }: { children: R
 export function TasksView({ userId }: { userId: string }) {
   const [data, setData] = useState<{ assignedTasks: Task[]; personalTasks: Task[]; team: AppUser[] } | null>(null);
   const [loading, setLoading] = useState(true);
-  const { appUser, isManager } = useAuth();
+  const { appUser, isManager, isAdmin } = useAuth();
 
 
   const [optimisticTasks, setOptimisticTasks] = useOptimistic(
@@ -208,6 +208,7 @@ export function TasksView({ userId }: { userId: string }) {
   const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => !t.completed) ?? [];
   const completedPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.completed) ?? [];
   const isHM = appUser?.role === 'hm';
+  const showOnlyPersonalTasks = isAdmin || isHM;
 
   return (
     <Card>
@@ -229,7 +230,7 @@ export function TasksView({ userId }: { userId: string }) {
         </CreateTaskDialog>
       </CardHeader>
       <CardContent>
-      {isHM ? (
+      {showOnlyPersonalTasks ? (
           <div className="mt-6 space-y-6">
              <h3 className="text-lg font-semibold text-foreground mb-2 flex items-center gap-2"><User className="mr-2 h-5 w-5" /> Personal Tasks</h3>
             <div>
@@ -289,5 +290,4 @@ export function TasksView({ userId }: { userId: string }) {
   );
 }
 
-
-
+    
