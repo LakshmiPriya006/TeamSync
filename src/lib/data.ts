@@ -185,11 +185,7 @@ export async function getAssignedTasksForUser(userId: string): Promise<Serializa
     const tasks = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
     
     // Convert Timestamps to strings
-    return tasks.map(task => ({
-      ...task,
-      createdAt: task.createdAt.toDate().toISOString(),
-      dueDate: task.dueDate?.toDate().toISOString() || undefined,
-    }));
+    return tasks.map(serializeTask);
 }
 
 export async function createTask(task: Omit<Task, 'id' | 'createdAt'>) {
