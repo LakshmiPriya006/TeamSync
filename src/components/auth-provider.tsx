@@ -95,7 +95,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const isAppPage = !isPublicPage;
       
-      const isAdminUser = appUser?.role === 'admin';
+      const isAdminUser = appUser?.role === 'admin' || appUser?.role === 'hm';
 
       if (!user && (isAppPage || (isAdminPage && !isAdminLogin))) {
           if (isAdminPage) {
@@ -120,8 +120,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user,
     appUser,
     loading,
-    isAdmin: appUser?.role === 'admin',
-    isManager: appUser?.role === 'manager' || appUser?.role === 'admin' || appUser?.role === 'hm',
+    isAdmin: appUser?.role === 'admin' || appUser?.role === 'hm',
+    isManager: appUser?.role === 'manager' || appUser?.role === 'admin' || appUser?.role === 'hm' || appUser?.role === 'specialist',
   };
 
   return (
