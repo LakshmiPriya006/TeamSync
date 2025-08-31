@@ -121,7 +121,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     appUser,
     loading,
     isAdmin: appUser?.role === 'admin' || appUser?.role === 'hm',
-    isManager: appUser?.role === 'manager' || appUser?.role === 'admin' || appUser?.role === 'hm' || appUser?.role === 'specialist',
+    isManager: 
+        appUser?.role === 'manager' || 
+        appUser?.role === 'admin' || 
+        appUser?.role === 'hm' || 
+        appUser?.role === 'specialist' ||
+        appUser?.role === 'executive' ||
+        appUser?.role === 'sr-associate',
   };
 
   return (
