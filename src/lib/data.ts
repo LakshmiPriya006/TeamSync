@@ -1,3 +1,4 @@
+
 'use server';
 
 import {
@@ -14,7 +15,7 @@ import {
   limit,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { AppUser, Task } from '@/types';
+import { AppUser, Task, roleRanks, UserRole } from '@/types';
 
 export async function getPendingUsers(): Promise<AppUser[]> {
   const q = query(collection(db, 'users'), where('status', '==', 'pending'));
@@ -31,20 +32,32 @@ export async function getActiveUsers(): Promise<AppUser[]> {
 }
 
 
-export async function getPotentialManagers(): Promise<AppUser[]> {
-  const q = query(collection(db, 'users'), where('role', 'in', ['admin', 'manager']), where('status', '==', 'active'));
-  const querySnapshot = await getDocs(q);
-  const managers = querySnapshot.docs.map((doc) => doc.data() as AppUser);
+export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUser[]> {
+  const newUserRank = roleRanks[newUserRole];
   
-  // Also get team sizes
-  const managerWithTeamSize = await Promise.all(managers.map(async (manager) => {
+  // Get all active users
+  const usersRef = collection(db, 'users');
+  const q = query(usersRef, where('status', '==', 'active'));
+  const querySnapshot = await getDocs(q);
+  
+  const potentialManagers = querySnapshot.docs
+    .map(doc => doc.data() as AppUser)
+    .filter(user => roleRanks[user.role] > newUserRank); // Filter by rank
+
+  const managerWithTeamSize = await Promise.all(potentialManagers.map(async (manager) => {
     const teamQuery = query(collection(db, 'users'), where('managerId', '==', manager.uid));
     const teamSnapshot = await getDocs(teamQuery);
     return { ...manager, teamSize: teamSnapshot.size };
   }));
-
-  return managerWithTeamSize;
+  
+  // Sort by rank ascending, then by team size ascending
+  return managerWithTeamSize.sort((a, b) => {
+    const rankDiff = roleRanks[a.role] - roleRanks[b.role];
+    if (rankDiff !== 0) return rankDiff;
+    return (a.teamSize ?? 0) - (b.teamSize ?? 0);
+  });
 }
+
 
 export async function getUser(uid: string): Promise<AppUser | null> {
   const docRef = doc(db, 'users', uid);

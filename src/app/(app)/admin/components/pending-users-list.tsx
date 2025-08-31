@@ -6,7 +6,6 @@ import { AppUser } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -15,10 +14,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { approveUserAction, getManagerRecommendationAction } from '../actions';
+import { approveUserAction, getManagerSuggestionAction } from '../actions';
 import { useToast } from '@/hooks/use-toast';
 import { LoaderCircle, Sparkles, UserCheck } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 function getInitials(name: string) {
   return name
@@ -32,7 +32,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
   const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [recommendation, setRecommendation] = useState<{ id: string; reason: string, tasks: { title: string, description: string }[] } | null>(null);
+  const [suggestion, setSuggestion] = useState<{ id: string; reason: string } | null>(null);
   const [managers, setManagers] = useState<AppUser[]>([]);
   const [selectedManager, setSelectedManager] = useState<string>('');
   const { toast } = useToast();
@@ -42,21 +42,22 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
     setIsDialogOpen(true);
     setIsLoading(true);
     setSelectedManager('');
-    setRecommendation(null);
+    setSuggestion(null);
 
-    const res = await getManagerRecommendationAction(user.uid);
-    if (res.success && res.recommendation && res.managers) {
-      setRecommendation({ id: res.recommendation.recommendedManagerId, reason: res.recommendation.reason, tasks: res.recommendation.generatedTasks });
+    const res = await getManagerSuggestionAction(user.uid);
+    if (res.success && res.managers) {
+      if (res.suggestion) {
+        setSuggestion({ id: res.suggestion.suggestedManagerId, reason: res.suggestion.reason });
+        setSelectedManager(res.suggestion.suggestedManagerId);
+      }
       setManagers(res.managers);
-      setSelectedManager(res.recommendation.recommendedManagerId);
     } else {
       toast({
         variant: 'destructive',
-        title: 'Error getting recommendation',
+        title: 'Error getting suggestions',
         description: res.error,
       });
-      // Still load managers if recommendation fails
-      if(res.managers) setManagers(res.managers);
+       if(res.managers) setManagers(res.managers);
     }
     setIsLoading(false);
   };
@@ -67,7 +68,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
       return;
     }
     setIsLoading(true);
-    const res = await approveUserAction(selectedUser.uid, selectedManager, recommendation?.tasks ?? []);
+    const res = await approveUserAction(selectedUser.uid, selectedManager);
     if (res.success) {
       toast({
         title: 'User Approved',
@@ -135,22 +136,22 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
         <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
             <DialogTitle>Approve {selectedUser?.name}</DialogTitle>
-            <DialogDescription>Assign a manager to activate this user account.</DialogDescription>
+            <DialogDescription>Assign a manager to activate this user account. Managers are shown based on role hierarchy.</DialogDescription>
           </DialogHeader>
-          {isLoading && !recommendation ? (
+          {isLoading && managers.length === 0 ? (
             <div className="flex items-center justify-center h-48">
               <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : (
             <div className="grid gap-6 py-4">
-              {recommendation && (
+              {suggestion && (
                 <Card className="bg-accent/30 border-accent">
                     <div className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                             <Sparkles className="h-5 w-5 text-accent-foreground" />
-                            <h4 className="font-semibold text-accent-foreground">AI Recommendation</h4>
+                            <h4 className="font-semibold text-accent-foreground">AI Suggestion</h4>
                         </div>
-                        <p className="text-sm text-accent-foreground/80">{recommendation.reason}</p>
+                        <p className="text-sm text-accent-foreground/80">{suggestion.reason}</p>
                     </div>
                 </Card>
               )}
@@ -161,36 +162,20 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                     <SelectValue placeholder="Select a manager" />
                   </SelectTrigger>
                   <SelectContent>
-                    {managers.map((manager) => (
+                    {managers.length > 0 ? managers.map((manager) => (
                       <SelectItem key={manager.uid} value={manager.uid}>
-                         <div className="flex items-center gap-2">
-                            <span>{manager.name}</span>
-                            {manager.uid === recommendation?.id && <Badge variant="outline">Recommended</Badge>}
+                         <div className="flex items-center justify-between w-full">
+                            <div className="flex items-center gap-2">
+                                <span>{manager.name}</span>
+                                {manager.uid === suggestion?.id && <Badge variant="outline" className="text-accent-foreground border-accent">Suggested</Badge>}
+                            </div>
+                            <span className="text-xs text-muted-foreground capitalize">{manager.role}</span>
                         </div>
                       </SelectItem>
-                    ))}
+                    )) : <SelectItem value="no-managers" disabled>No eligible managers found.</SelectItem>}
                   </SelectContent>
                 </Select>
               </div>
-
-              {recommendation && recommendation.tasks.length > 0 && (
-                <div className="space-y-2">
-                  <label className="text-sm font-medium flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    Generated Onboarding Tasks
-                  </label>
-                  <Card className="max-h-48 overflow-y-auto bg-secondary/50">
-                    <CardContent className="p-4 space-y-3">
-                      {recommendation.tasks.map((task, index) => (
-                        <div key={index} className="text-sm">
-                          <p className="font-medium text-secondary-foreground">{task.title}</p>
-                          <p className="text-sm text-muted-foreground">{task.description}</p>
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                </div>
-              )}
 
               <Button onClick={handleFinalizeApproval} disabled={isLoading || !selectedManager} className="mt-4">
                 {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}

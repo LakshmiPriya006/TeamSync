@@ -4,11 +4,21 @@ import type { Timestamp } from 'firebase/firestore';
 export type UserRole =
   | 'admin'
   | 'manager'
-  | 'associate'
-  | 'sr-associate'
-  | 'executive'
   | 'specialist'
+  | 'executive'
+  | 'sr-associate'
+  | 'associate'
   | 'hr';
+
+export const roleRanks: Record<UserRole, number> = {
+  associate: 1,
+  'sr-associate': 2,
+  executive: 3,
+  specialist: 4,
+  manager: 5,
+  hr: 5, // HR can also manage people
+  admin: 99, // Admins can manage anyone
+};
 
 export type UserStatus = 'pending' | 'active' | 'inactive';
 
@@ -23,6 +33,7 @@ export interface AppUser {
   managerId?: string | null;
   managerName?: string; // denormalized for easy display
   teamId?: string; // Could be manager's UID
+  teamSize?: number; // Added for manager logic
 }
 
 export interface Task {

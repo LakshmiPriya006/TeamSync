@@ -1,7 +1,10 @@
+
 'use server';
 
 /**
  * @fileOverview A flow to recommend the optimal manager for a new user based on team structure and expertise.
+ * This flow is now deprecated in favor of suggest-optimal-manager.ts and hierarchical data filtering.
+ * It remains in case a rollback is needed but is no longer actively used.
  *
  * - recommendOptimalManager - A function that handles the manager recommendation process.
  * - RecommendOptimalManagerInput - The input type for the recommendOptimalManager function.
