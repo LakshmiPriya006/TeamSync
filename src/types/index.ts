@@ -50,3 +50,8 @@ export interface Task {
   createdAt: Timestamp;
   dueDate?: Timestamp;
 }
+
+export type SerializableTask = Omit<Task, 'createdAt' | 'dueDate'> & {
+  createdAt: string;
+  dueDate?: string;
+};

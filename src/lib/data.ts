@@ -15,7 +15,7 @@ import {
   limit,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { AppUser, Task, roleRanks, UserRole } from '@/types';
+import { AppUser, Task, roleRanks, UserRole, SerializableTask } from '@/types';
 
 export async function getPendingUsers(): Promise<AppUser[]> {
   const q = query(collection(db, 'users'), where('status', '==', 'pending'));
@@ -134,16 +134,22 @@ export async function getDashboardData(userId: string) {
   return { user, manager, team, coworkers, assignedTasks, personalTasks };
 }
 
-export async function getAssignedTasksForUser(userId: string): Promise<Task[]> {
+export async function getAssignedTasksForUser(userId: string): Promise<SerializableTask[]> {
     const q = query(
         collection(db, 'tasks'),
         where('assignedTo', '==', userId),
         where('isPersonal', '==', false)
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs
+    const tasks = querySnapshot.docs
         .map(doc => ({ id: doc.id, ...doc.data() } as Task))
         .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+    
+    return tasks.map(task => ({
+      ...task,
+      createdAt: task.createdAt.toDate().toISOString(),
+      dueDate: task.dueDate?.toDate().toISOString(),
+    }));
 }
 
 export async function createTask(task: Omit<Task, 'id' | 'createdAt'>) {

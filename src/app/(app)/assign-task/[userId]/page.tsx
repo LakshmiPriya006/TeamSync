@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getAssignedTasksForUser, getUser } from '@/lib/data';
-import { AppUser, Task } from '@/types';
+import { AppUser, SerializableTask } from '@/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
@@ -23,7 +23,7 @@ function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
 }
 
-function AssignedTasksList({ tasks }: { tasks: Task[] }) {
+function AssignedTasksList({ tasks }: { tasks: SerializableTask[] }) {
     if (tasks.length === 0) {
         return <p className="text-sm text-muted-foreground text-center py-4">This user has no assigned tasks.</p>;
     }
@@ -49,7 +49,7 @@ export default function AssignTaskPage() {
   const { toast } = useToast();
 
   const [teamMember, setTeamMember] = useState<AppUser | null>(null);
-  const [assignedTasks, setAssignedTasks] = useState<Task[]>([]);
+  const [assignedTasks, setAssignedTasks] = useState<SerializableTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -228,4 +228,3 @@ export default function AssignTaskPage() {
     </div>
   );
 }
-
