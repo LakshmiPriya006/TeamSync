@@ -60,6 +60,17 @@ export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUs
 
 
 export async function getUser(uid: string): Promise<AppUser | null> {
+  // Special case for admin user that doesn't exist in Firestore
+  if (uid === '14joKMtKyQVzOmNyOLHzjSSHAO72') {
+      return {
+          uid: '14joKMtKyQVzOmNyOLHzjSSHAO72',
+          email: 'admin123@nxtwave.co.in',
+          name: 'Admin',
+          role: 'admin',
+          status: 'active',
+          skills: [],
+      };
+  }
   const docRef = doc(db, 'users', uid);
   const docSnap = await getDoc(docRef);
   if (docSnap.exists()) {
@@ -95,8 +106,28 @@ export async function rejectUser(uid: string, reason: string) {
 
 export async function getDashboardData(userId: string) {
   const user = await getUser(userId);
-  if (!user) throw new Error('User not found');
+  if (!user) {
+    throw new Error('User not found');
+  }
 
+  // Handle admin case separately
+  if (user.role === 'admin') {
+    const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true));
+    const personalTasksSnapshot = await getDocs(personalTasksQuery);
+    const personalTasks = personalTasksSnapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() } as Task))
+      .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+    
+    return {
+      user,
+      manager: null,
+      team: [],
+      coworkers: [],
+      assignedTasks: [],
+      personalTasks,
+    };
+  }
+  
   let manager: AppUser | null = null;
   if (user.managerId) {
     manager = await getUser(user.managerId);
