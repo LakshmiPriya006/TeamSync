@@ -17,10 +17,11 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { approveUserAction, getManagerSuggestionAction, rejectUserAction } from '../actions';
 import { useToast } from '@/hooks/use-toast';
-import { LoaderCircle, Sparkles, UserCheck, UserX, X } from 'lucide-react';
+import { LoaderCircle, Sparkles, UserCheck, UserX } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 
 function getInitials(name: string) {
   return name
@@ -44,26 +45,6 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
   const handleApproveClick = async (user: AppUser) => {
     setSelectedUser(user);
     setIsLoading(true);
-
-    if (user.role === 'manager') {
-      const res = await approveUserAction(user.uid, null);
-      if (res.success) {
-        toast({
-          title: 'Manager Approved',
-          description: `${user.name} is now an active manager.`,
-        });
-        setPendingUsers(pendingUsers.filter((u) => u.uid !== user.uid));
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Approval Failed',
-          description: res.error,
-        });
-      }
-      setIsLoading(false);
-      return;
-    }
-    
     setIsApproveDialogOpen(true);
     setSelectedManager('');
     setSuggestion(null);
@@ -94,11 +75,17 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
 
   const handleFinalizeApproval = async () => {
     if (!selectedUser || !selectedManager) {
-      toast({ variant: 'destructive', title: 'Please select a manager.' });
-      return;
+        // Allow approving HMs without assigning a manager if no other HMs exist.
+        if (selectedUser?.role === 'hm' && managers.length === 0) {
+            // No manager selected, but it's an HM and no other HMs exist.
+        } else {
+             toast({ variant: 'destructive', title: 'Please select a manager.' });
+             return;
+        }
     }
     setIsLoading(true);
-    const res = await approveUserAction(selectedUser.uid, selectedManager);
+    const managerToAssign = selectedUser?.role === 'hm' && managers.length === 0 ? null : selectedManager;
+    const res = await approveUserAction(selectedUser.uid, managerToAssign);
     if (res.success) {
       toast({
         title: 'User Approved',
@@ -196,7 +183,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
             <DialogTitle>Approve {selectedUser?.name}</DialogTitle>
             <DialogDescription>Assign a manager to activate this user account. Managers are shown based on role hierarchy.</DialogDescription>
           </DialogHeader>
-          {isLoading && managers.length === 0 ? (
+          {isLoading && managers.length === 0 && selectedUser?.role !== 'hm' ? (
             <div className="flex items-center justify-center h-48">
               <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
             </div>
@@ -215,7 +202,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
               )}
               <div className="space-y-2">
                 <label className="text-sm font-medium" htmlFor="manager-select">Assign Manager</label>
-                <Select value={selectedManager} onValueChange={setSelectedManager}>
+                <Select value={selectedManager} onValueChange={setSelectedManager} disabled={selectedUser?.role === 'hm' && managers.length === 0}>
                   <SelectTrigger id="manager-select" className="w-full">
                     <SelectValue placeholder="Select a manager" />
                   </SelectTrigger>
@@ -230,12 +217,20 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                             <span className="text-xs text-muted-foreground capitalize">{manager.role}</span>
                         </div>
                       </SelectItem>
-                    )) : <SelectItem value="no-managers" disabled>No eligible managers found.</SelectItem>}
+                    )) : (
+                        <SelectItem value="no-managers" disabled>
+                           {selectedUser?.role === 'hm' ? 'No other HMs to assign. Approving as top-level.' : 'No eligible managers found.'}
+                        </SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
 
-              <Button onClick={handleFinalizeApproval} disabled={isLoading || !selectedManager} className="mt-4">
+              <Button 
+                onClick={handleFinalizeApproval} 
+                disabled={isLoading || (!selectedManager && !(selectedUser?.role === 'hm' && managers.length === 0))} 
+                className="mt-4"
+                >
                 {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
                 Finalize Approval
               </Button>

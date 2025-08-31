@@ -3,6 +3,7 @@ import type { Timestamp } from 'firebase/firestore';
 
 export type UserRole =
   | 'admin'
+  | 'hm'
   | 'manager'
   | 'specialist'
   | 'executive'
@@ -16,6 +17,7 @@ export const roleRanks: Record<UserRole, number> = {
   executive: 3,
   specialist: 4,
   manager: 5,
+  hm: 6,
   hr: 5, // HR can also manage people
   admin: 99, // Admins can manage anyone
 };

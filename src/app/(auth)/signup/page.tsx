@@ -97,6 +97,7 @@ export default function SignupPage() {
                     <SelectItem value="executive">Executive</SelectItem>
                     <SelectItem value="specialist">Specialist</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
+                    <SelectItem value="hm">HM</SelectItem>
                     <SelectItem value="hr">HR</SelectItem>
                 </SelectContent>
             </Select>
