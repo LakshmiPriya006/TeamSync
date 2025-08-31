@@ -1,3 +1,6 @@
+
+'use client';
+
 import { useAuth } from '@/components/auth-provider';
 import { WelcomeHeader } from './components/welcome-header';
 import { TeamView } from './components/team-view';
