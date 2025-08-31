@@ -44,7 +44,7 @@ export default function AdminLoginPage() {
        toast({
           variant: 'destructive',
           title: 'Admin Login Failed',
-          description: 'Please check your credentials and try again.',
+          description: 'Please ensure the admin user is created in the Firebase console.',
       });
     } finally {
        setIsLoading(false);
