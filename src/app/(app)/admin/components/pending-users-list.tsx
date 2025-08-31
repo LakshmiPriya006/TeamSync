@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -17,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { approveUserAction, getManagerRecommendationAction } from '../actions';
 import { useToast } from '@/hooks/use-toast';
 import { LoaderCircle, Sparkles, UserCheck } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 
 function getInitials(name: string) {
   return name
@@ -147,7 +148,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
               <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : (
-            <div className="grid gap-4 py-4">
+            <div className="grid gap-6 py-4">
               {recommendation && (
                 <Card className="bg-accent/30 border-accent">
                     <div className="p-4">
@@ -177,7 +178,27 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={handleFinalizeApproval} disabled={isLoading || !selectedManager}>
+
+              {recommendation && recommendation.tasks.length > 0 && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    Generated Onboarding Tasks
+                  </label>
+                  <Card className="max-h-48 overflow-y-auto bg-secondary/50">
+                    <CardContent className="p-4 space-y-3">
+                      {recommendation.tasks.map((task, index) => (
+                        <div key={index} className="text-sm">
+                          <p className="font-medium text-secondary-foreground">{task.title}</p>
+                          <p className="text-sm text-muted-foreground">{task.description}</p>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              <Button onClick={handleFinalizeApproval} disabled={isLoading || !selectedManager} className="mt-4">
                 {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
                 Finalize Approval
               </Button>

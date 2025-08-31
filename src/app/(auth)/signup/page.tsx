@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -97,7 +98,7 @@ export default function SignupPage() {
             <p className="text-xs text-muted-foreground">Enter your skills, separated by commas.</p>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="password">Password</_Label>
+            <Label htmlFor="password">Password</Label>
             <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading} />
           </div>
           <Button type="submit" className="w-full" disabled={isLoading}>

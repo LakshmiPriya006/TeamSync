@@ -1,3 +1,4 @@
+
 'use client';
 
 import { createTaskAction, toggleTaskCompletionAction } from '@/app/(app)/dashboard/actions';
@@ -17,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getDashboardData } from '@/lib/data';
 import { AppUser, Task } from '@/types';
 import { format } from 'date-fns';
-import { CheckCircle2, Circle, ListTodo, LoaderCircle, Plus, User, FilePenLine } from 'lucide-react';
+import { CheckCircle2, FilePenLine, ListTodo, LoaderCircle, Plus, User } from 'lucide-react';
 import { useEffect, useState, useOptimistic } from 'react';
 
 function TaskItem({ task, onToggle }: { task: Task; onToggle: (id: string, status: boolean) => void }) {
@@ -150,7 +151,7 @@ function CreateTaskDialog({ open, setOpen, onTaskCreate, teamMembers }: { open: 
             {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />} Create Task
           </Button>
         </DialogFooter>
-      </Dialog>
+      </DialogContent>
     </Dialog>
   );
 }
@@ -199,8 +200,10 @@ export function TasksView({ userId }: { userId: string }) {
     return <Card><CardContent><Skeleton className="h-64 w-full" /></CardContent></Card>;
   }
 
-  const openTasks = optimisticTasks?.assignedTasks.filter(t => !t.completed) ?? [];
-  const completedTasks = optimisticTasks?.assignedTasks.filter(t => t.completed) ?? [];
+  const openAssignedTasks = optimisticTasks?.assignedTasks.filter(t => !t.completed) ?? [];
+  const completedAssignedTasks = optimisticTasks?.assignedTasks.filter(t => t.completed) ?? [];
+  const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => !t.completed) ?? [];
+  const completedPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.completed) ?? [];
 
   return (
     <Card>
@@ -224,11 +227,35 @@ export function TasksView({ userId }: { userId: string }) {
             <TabsTrigger value="assigned"><FilePenLine className="mr-2 h-4 w-4" /> Assigned Tasks</TabsTrigger>
             <TabsTrigger value="personal"><User className="mr-2 h-4 w-4" /> Personal Tasks</TabsTrigger>
           </TabsList>
-          <TabsContent value="assigned" className="mt-4">
-            <TaskList tasks={optimisticTasks?.assignedTasks ?? []} onToggle={handleToggleTask} />
+          <TabsContent value="assigned" className="mt-6 space-y-6">
+            <div>
+              <h3 className="text-base font-semibold text-foreground mb-2">To Do ({openAssignedTasks.length})</h3>
+              <TaskList tasks={openAssignedTasks} onToggle={handleToggleTask} />
+            </div>
+            {completedAssignedTasks.length > 0 && (
+              <div>
+                <h3 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5 text-accent" />
+                    Completed ({completedAssignedTasks.length})
+                </h3>
+                <TaskList tasks={completedAssignedTasks} onToggle={handleToggleTask} />
+              </div>
+            )}
           </TabsContent>
-          <TabsContent value="personal" className="mt-4">
-            <TaskList tasks={optimisticTasks?.personalTasks ?? []} onToggle={handleToggleTask} />
+          <TabsContent value="personal" className="mt-6 space-y-6">
+            <div>
+                <h3 className="text-base font-semibold text-foreground mb-2">To Do ({openPersonalTasks.length})</h3>
+                <TaskList tasks={openPersonalTasks} onToggle={handleToggleTask} />
+            </div>
+            {completedPersonalTasks.length > 0 && (
+                <div>
+                    <h3 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
+                        <CheckCircle2 className="h-5 w-5 text-accent" />
+                        Completed ({completedPersonalTasks.length})
+                    </h3>
+                    <TaskList tasks={completedPersonalTasks} onToggle={handleToggleTask} />
+                </div>
+            )}
           </TabsContent>
         </Tabs>
       </CardContent>
