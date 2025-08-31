@@ -205,7 +205,7 @@ export function TasksView({ userId }: { userId: string }) {
 
   const openAssignedTasks = optimisticTasks?.assignedTasks.filter(t => !t.completed) ?? [];
   const completedAssignedTasks = optimisticTasks?.assignedTasks.filter(t => t.completed) ?? [];
-  const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => !t.completed)_ ?? [];
+  const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => !t.completed) ?? [];
   const completedPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.completed) ?? [];
   const isHM = appUser?.role === 'hm';
 
@@ -288,4 +288,5 @@ export function TasksView({ userId }: { userId: string }) {
     </Card>
   );
 }
+
 
