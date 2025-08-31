@@ -44,7 +44,7 @@ export default function AdminLoginPage() {
        toast({
           variant: 'destructive',
           title: 'Admin Login Failed',
-          description: 'Please ensure the admin user is created in the Firebase console.',
+          description: 'Please check your credentials and try again.',
       });
     } finally {
        setIsLoading(false);
@@ -92,4 +92,3 @@ export default function AdminLoginPage() {
     </Card>
   );
 }
-
