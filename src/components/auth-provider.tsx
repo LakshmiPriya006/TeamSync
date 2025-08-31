@@ -70,37 +70,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user]);
 
   useEffect(() => {
-    if (!loading && appUser) {
+    if (loading) return;
+
+    const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup');
+    const isAdminLogin = pathname.startsWith('/admin/login');
+    const isAdminPage = pathname.startsWith('/admin');
+    const isPublicPage = isAuthPage || isAdminLogin || pathname === '/' || pathname === '/pending-approval' || pathname === '/rejected';
+    const isAppPage = !isPublicPage;
+    
+    if (!user) {
+      // Not logged in
+      if (isAppPage || (isAdminPage && !isAdminLogin)) {
+          router.replace(isAdminPage ? '/admin/login' : '/login');
+      }
+    } else {
+      // Logged in
+      if (appUser) {
         if (appUser.status === 'pending' && pathname !== '/pending-approval') {
             router.replace('/pending-approval');
         } else if (appUser.status === 'rejected' && pathname !== '/rejected') {
             router.replace('/rejected');
+        } else if (appUser.status === 'active') {
+            const isAdminUser = appUser.role === 'admin' || appUser.role === 'hm';
+            if (isAdminUser) {
+                 if (isAuthPage || pathname === '/') router.replace('/admin');
+            } else {
+                 if (isAdminPage) router.replace('/dashboard');
+                 if (isAuthPage || pathname === '/') router.replace('/dashboard');
+            }
         }
-    }
-
-    if (!loading) {
-      const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup');
-      const isAdminLogin = pathname.startsWith('/admin/login');
-      const isAdminPage = pathname.startsWith('/admin');
-      const isPublicPage = isAuthPage || isAdminLogin || pathname === '/' || pathname === '/pending-approval' || pathname === '/rejected';
-      const isAppPage = !isPublicPage;
-      const isAdminUser = appUser?.role === 'admin' || appUser?.role === 'hm';
-
-      if (!user && (isAppPage || (isAdminPage && !isAdminLogin))) {
-          if (isAdminPage) {
-              router.replace('/admin/login');
-          } else {
-              router.replace('/login');
-          }
-      }
-
-      if (user && appUser) {
-          if (isAdminUser && (isAuthPage || pathname === '/')) {
-              router.replace('/admin');
-          }
-          if (appUser.status === 'active' && !isAdminUser && (isAuthPage || pathname === '/')) {
-              router.replace('/dashboard');
-          }
       }
     }
   }, [user, appUser, loading, pathname, router]);
@@ -116,7 +114,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         appUser?.role === 'hm' || 
         appUser?.role === 'specialist' ||
         appUser?.role === 'executive' ||
-        appUser?.role === 'sr-associate',
+        appUser?.role === 'sr-associate' ||
+        appUser?.role === 'hr',
   };
 
   return (

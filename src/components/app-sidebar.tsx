@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -42,31 +43,44 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarMenu className="flex-1 p-4">
-        <SidebarMenuItem>
-          <Link href="/dashboard" passHref>
-            <SidebarMenuButton isActive={pathname === '/dashboard'} tooltip="Dashboard">
-              <LayoutDashboard />
-              <span>Dashboard</span>
-            </SidebarMenuButton>
-          </Link>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <Link href="/profiles" passHref>
-            <SidebarMenuButton isActive={pathname === '/profiles'} tooltip="Profiles">
-              <Users />
-              <span>Profiles</span>
-            </SidebarMenuButton>
-          </Link>
-        </SidebarMenuItem>
-        {isAdmin && (
-          <SidebarMenuItem>
-            <Link href="/admin" passHref>
-              <SidebarMenuButton isActive={pathname === '/admin'} tooltip="Admin">
-                <ShieldCheck />
-                <span>Admin</span>
-              </SidebarMenuButton>
-            </Link>
-          </SidebarMenuItem>
+        {isAdmin ? (
+          <>
+            <SidebarMenuItem>
+              <Link href="/admin" passHref>
+                <SidebarMenuButton isActive={pathname.startsWith('/admin')} tooltip="Admin Dashboard">
+                  <ShieldCheck />
+                  <span>Admin</span>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+                <Link href="/profiles" passHref>
+                    <SidebarMenuButton isActive={pathname.startsWith('/profiles')} tooltip="All Profiles">
+                    <Users />
+                    <span>All Profiles</span>
+                    </SidebarMenuButton>
+                </Link>
+            </SidebarMenuItem>
+          </>
+        ) : (
+          <>
+            <SidebarMenuItem>
+              <Link href="/dashboard" passHref>
+                <SidebarMenuButton isActive={pathname.startsWith('/dashboard')} tooltip="Dashboard">
+                  <LayoutDashboard />
+                  <span>Dashboard</span>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <Link href="/profiles" passHref>
+                <SidebarMenuButton isActive={pathname.startsWith('/profiles')} tooltip="Profiles">
+                  <Users />
+                  <span>Profiles</span>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
+          </>
         )}
       </SidebarMenu>
       <SidebarFooter className="p-4 border-t">
