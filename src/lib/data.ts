@@ -177,14 +177,15 @@ export async function getAssignedTasksForUser(userId: string): Promise<Serializa
     const q = query(
         collection(db, 'tasks'),
         where('assignedTo', '==', userId),
-        where('isPersonal', '==', false),
         orderBy('createdAt', 'desc')
     );
     const querySnapshot = await getDocs(q);
     const tasks = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
     
-    // Convert Timestamps to strings
-    return tasks.map(serializeTask);
+    // Filter out personal tasks in code and convert Timestamps to strings
+    return tasks
+        .filter(task => !task.isPersonal)
+        .map(serializeTask);
 }
 
 export async function createTask(task: Omit<Task, 'id' | 'createdAt'>) {
