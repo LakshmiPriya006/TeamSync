@@ -5,7 +5,7 @@
  *
  * - suggestOptimalManager - A function that handles the manager suggestion process.
  * - SuggestOptimalManagerInput - The input type for the suggestOptimalManager function.
- * - SuggestOptimalManagerOutput - The return type for the suggestOptimalManager function.
+ * - SuggestOptimalManagerOutput - The return type for the SuggestOptimalManager function.
  */
 
 import {ai} from '@/ai/genkit';
