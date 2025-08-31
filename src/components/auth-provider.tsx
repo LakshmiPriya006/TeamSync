@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -59,8 +60,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             auth.signOut();
           }
         } else {
-          // User exists in Auth but not in Firestore, might be mid-signup
-          setAppUser(null);
+          // User exists in Auth but not in Firestore, might be mid-signup or an admin without a user doc
+          if (user.email === 'admin123@nxtwave.co.in') {
+            setAppUser({
+                uid: user.uid,
+                email: user.email,
+                name: 'Admin',
+                role: 'admin',
+                status: 'active',
+                skills: [],
+            });
+          } else {
+             setAppUser(null);
+          }
         }
         setLoading(false);
       });
@@ -70,14 +82,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (!loading) {
-      const isAuthPage = pathname === '/login' || pathname === '/signup';
-      const isAppPage = !isAuthPage && pathname !== '/' && pathname !== '/pending-approval';
+      const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup');
+      const isAdminLogin = pathname.startsWith('/admin/login');
+      const isAdminPage = pathname.startsWith('/admin');
+      const isAppPage = !isAuthPage && !isAdminLogin && pathname !== '/' && pathname !== '/pending-approval';
       
-      if (!user && isAppPage) {
-        router.replace('/login');
+      const isAdminUser = appUser?.role === 'admin';
+
+      if (!user && (isAppPage || (isAdminPage && !isAdminLogin))) {
+          if (isAdminPage) {
+              router.replace('/admin/login');
+          } else {
+              router.replace('/login');
+          }
       }
-      if (user && appUser && appUser.status === 'active' && (isAuthPage || pathname === '/')) {
-        router.replace('/dashboard');
+
+      if (user && appUser) {
+          if (isAdminUser && (isAuthPage || pathname === '/')) {
+              router.replace('/admin');
+          }
+          if (appUser.status === 'active' && !isAdminUser && (isAuthPage || pathname === '/')) {
+              router.replace('/dashboard');
+          }
       }
     }
   }, [user, appUser, loading, pathname, router]);

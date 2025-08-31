@@ -24,32 +24,6 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
 
-    // Hardcoded admin user
-    if (email === 'admin123@nxtwave.co.in' && password === 'admin@2025TA') {
-        // For the hardcoded admin, we assume the user exists in Firebase Auth.
-        // Instead of signing in here (which throws an error if the user isn't created),
-        // we'll just redirect. The AuthProvider will handle the actual auth state.
-        // The admin MUST be created in the Firebase Console for this to work.
-        try {
-            await signInWithEmailAndPassword(auth, email, password);
-            toast({
-                title: 'Admin Login Successful',
-                description: "Welcome back, Admin!",
-            });
-            router.push('/admin');
-        } catch (error) {
-             toast({
-                variant: 'destructive',
-                title: 'Admin Login Failed',
-                description: 'Please ensure the admin user is created in the Firebase console.',
-            });
-        } finally {
-             setIsLoading(false);
-        }
-        return;
-    }
-
-
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({
