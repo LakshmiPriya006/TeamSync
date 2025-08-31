@@ -19,7 +19,7 @@ import { getDashboardData } from '@/lib/data';
 import { AppUser, Task } from '@/types';
 import { format } from 'date-fns';
 import { CheckCircle2, FilePenLine, ListTodo, LoaderCircle, Plus, User } from 'lucide-react';
-import { useEffect, useState, useOptimistic, ReactNode } from 'react';
+import { useEffect, useState, useOptimistic, ReactNode, Fragment } from 'react';
 
 function TaskItem({ task, onToggle }: { task: Task; onToggle: (id: string, status: boolean) => void }) {
   return (
@@ -52,10 +52,10 @@ function TaskList({ tasks, onToggle }: { tasks: Task[]; onToggle: (id: string, s
   return (
     <div className="space-y-2">
       {tasks.map((task, index) => (
-        <>
-          <TaskItem key={task.id} task={task} onToggle={onToggle} />
+        <Fragment key={task.id}>
+          <TaskItem task={task} onToggle={onToggle} />
           {index < tasks.length - 1 && <Separator />}
-        </>
+        </Fragment>
       ))}
     </div>
   );
