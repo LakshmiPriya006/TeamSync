@@ -49,6 +49,13 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
     setSelectedManager('');
     setSuggestion(null);
 
+    // No need to fetch managers for an HM
+    if (user.role === 'hm') {
+        setManagers([]);
+        setIsLoading(false);
+        return;
+    }
+
     const res = await getManagerSuggestionAction(user.uid);
     if (res.success && res.managers) {
       if (res.suggestion) {
@@ -74,18 +81,18 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
   };
 
   const handleFinalizeApproval = async () => {
-    if (!selectedUser || !selectedManager) {
-        // Allow approving HMs without assigning a manager if no other HMs exist.
-        if (selectedUser?.role === 'hm' && managers.length === 0) {
-            // No manager selected, but it's an HM and no other HMs exist.
-        } else {
-             toast({ variant: 'destructive', title: 'Please select a manager.' });
-             return;
-        }
+    if (!selectedUser) return;
+    
+    // For non-HM roles, a manager must be selected.
+    if (selectedUser.role !== 'hm' && !selectedManager) {
+        toast({ variant: 'destructive', title: 'Please select a manager.' });
+        return;
     }
+
     setIsLoading(true);
-    const managerToAssign = selectedUser?.role === 'hm' && managers.length === 0 ? null : selectedManager;
+    const managerToAssign = selectedUser.role === 'hm' ? null : selectedManager;
     const res = await approveUserAction(selectedUser.uid, managerToAssign);
+
     if (res.success) {
       toast({
         title: 'User Approved',
@@ -181,15 +188,20 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
         <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
             <DialogTitle>Approve {selectedUser?.name}</DialogTitle>
-            <DialogDescription>Assign a manager to activate this user account. Managers are shown based on role hierarchy.</DialogDescription>
+            <DialogDescription>
+              {selectedUser?.role === 'hm' 
+                ? "Approving an HM will make them a top-level user without a manager."
+                : "Assign a manager to activate this user account. Managers are shown based on role hierarchy."
+              }
+            </DialogDescription>
           </DialogHeader>
-          {isLoading && managers.length === 0 && selectedUser?.role !== 'hm' ? (
+          {isLoading ? (
             <div className="flex items-center justify-center h-48">
               <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : (
             <div className="grid gap-6 py-4">
-              {suggestion && (
+              {suggestion && selectedUser?.role !== 'hm' && (
                 <Card className="bg-accent/30 border-accent">
                     <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
@@ -202,9 +214,9 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
               )}
               <div className="space-y-2">
                 <label className="text-sm font-medium" htmlFor="manager-select">Assign Manager</label>
-                <Select value={selectedManager} onValueChange={setSelectedManager} disabled={selectedUser?.role === 'hm' && managers.length === 0}>
+                <Select value={selectedManager} onValueChange={setSelectedManager} disabled={selectedUser?.role === 'hm'}>
                   <SelectTrigger id="manager-select" className="w-full">
-                    <SelectValue placeholder="Select a manager" />
+                    <SelectValue placeholder={selectedUser?.role === 'hm' ? 'N/A (Top-Level Role)' : 'Select a manager'} />
                   </SelectTrigger>
                   <SelectContent>
                     {managers.length > 0 ? managers.map((manager) => (
@@ -219,7 +231,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                       </SelectItem>
                     )) : (
                         <SelectItem value="no-managers" disabled>
-                           {selectedUser?.role === 'hm' ? 'No other HMs to assign. Approving as top-level.' : 'No eligible managers found.'}
+                           {selectedUser?.role !== 'hm' ? 'No eligible managers found.' : 'N/A'}
                         </SelectItem>
                     )}
                   </SelectContent>
@@ -228,7 +240,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
 
               <Button 
                 onClick={handleFinalizeApproval} 
-                disabled={isLoading || (!selectedManager && !(selectedUser?.role === 'hm' && managers.length === 0))} 
+                disabled={isLoading || (selectedUser?.role !== 'hm' && !selectedManager)} 
                 className="mt-4"
                 >
                 {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
