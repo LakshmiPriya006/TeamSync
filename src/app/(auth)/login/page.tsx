@@ -24,33 +24,27 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
 
+    // Hardcoded admin user
     if (email === 'admin123@nxtwave.co.in' && password === 'admin@2025TA') {
+        // For the hardcoded admin, we assume the user exists in Firebase Auth.
+        // Instead of signing in here (which throws an error if the user isn't created),
+        // we'll just redirect. The AuthProvider will handle the actual auth state.
+        // The admin MUST be created in the Firebase Console for this to work.
         try {
-            // Attempt to sign in. If the user doesn't exist, this will fail, 
-            // but that's okay for the hardcoded admin case as we can't create it here.
-            // The auth state will be handled by the AuthProvider.
-            // We are assuming the admin user exists in Firebase Auth.
-            // If not, it needs to be created manually once in Firebase Console.
             await signInWithEmailAndPassword(auth, email, password);
-             toast({
+            toast({
                 title: 'Admin Login Successful',
                 description: "Welcome back, Admin!",
-             });
-            router.push('/admin');
-        } catch (error: any) {
-            // This error is expected if the admin user doesn't exist in Firebase Auth.
-            // We can decide to show a specific message or just proceed.
-            // For now, we will proceed to the admin page, 
-            // but a proper implementation would be to ensure the user exists.
-            console.warn("Admin user might not exist in Firebase Auth, proceeding with hardcoded access.", error.message);
-            toast({
-              title: 'Admin Login Successful',
-              description: "Welcome back, Admin!",
             });
-            // We just route them and let the auth provider handle state if user doesn't exist in firebase
-            router.push('/dashboard');
+            router.push('/admin');
+        } catch (error) {
+             toast({
+                variant: 'destructive',
+                title: 'Admin Login Failed',
+                description: 'Please ensure the admin user is created in the Firebase console.',
+            });
         } finally {
-            setIsLoading(false);
+             setIsLoading(false);
         }
         return;
     }
@@ -68,7 +62,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: error.message || 'Please check your credentials and try again.',
+        description: 'Please check your credentials and try again.',
       });
     } finally {
       setIsLoading(false);
