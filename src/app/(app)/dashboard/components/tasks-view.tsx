@@ -19,7 +19,7 @@ import { getDashboardData } from '@/lib/data';
 import { AppUser, Task } from '@/types';
 import { format } from 'date-fns';
 import { CheckCircle2, FilePenLine, ListTodo, LoaderCircle, Plus, User } from 'lucide-react';
-import { useEffect, useState, useOptimistic, ReactNode, Fragment } from 'react';
+import { useEffect, useState, useOptimistic, ReactNode, Fragment, useTransition } from 'react';
 
 function TaskItem({ task, onToggle }: { task: Task; onToggle: (id: string, status: boolean) => void }) {
   return (
@@ -164,6 +164,7 @@ export function TasksView({ userId }: { userId: string }) {
   const [data, setData] = useState<{ assignedTasks: Task[]; personalTasks: Task[]; team: AppUser[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const { appUser, isManager, isAdmin } = useAuth();
+  const [isPending, startTransition] = useTransition();
 
 
   const [optimisticTasks, setOptimisticTasks] = useOptimistic(
@@ -195,7 +196,9 @@ export function TasksView({ userId }: { userId: string }) {
   }, [userId]);
   
   const handleToggleTask = async (taskId: string, currentStatus: boolean) => {
-    setOptimisticTasks({ taskId, completed: !currentStatus });
+    startTransition(() => {
+      setOptimisticTasks({ taskId, completed: !currentStatus });
+    });
     await toggleTaskCompletionAction(taskId, currentStatus);
   };
   
@@ -289,5 +292,7 @@ export function TasksView({ userId }: { userId: string }) {
     </Card>
   );
 }
+
+    
 
     
