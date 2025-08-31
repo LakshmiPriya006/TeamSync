@@ -190,7 +190,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
             <DialogTitle>Approve {selectedUser?.name}</DialogTitle>
             <DialogDescription>
               {selectedUser?.role === 'hm' 
-                ? "Approving an HM will make them a top-level user without a manager."
+                ? "Approving an HM will make them a top-level user."
                 : "Assign a manager to activate this user account. Managers are shown based on role hierarchy."
               }
             </DialogDescription>
@@ -201,51 +201,60 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
             </div>
           ) : (
             <div className="grid gap-6 py-4">
-              {suggestion && selectedUser?.role !== 'hm' && (
-                <Card className="bg-accent/30 border-accent">
-                    <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                            <Sparkles className="h-5 w-5 text-accent-foreground" />
-                            <h4 className="font-semibold text-accent-foreground">AI Suggestion</h4>
-                        </div>
-                        <p className="text-sm text-accent-foreground/80">{suggestion.reason}</p>
-                    </CardContent>
-                </Card>
-              )}
-              <div className="space-y-2">
-                <label className="text-sm font-medium" htmlFor="manager-select">Assign Manager</label>
-                <Select value={selectedManager} onValueChange={setSelectedManager} disabled={selectedUser?.role === 'hm'}>
-                  <SelectTrigger id="manager-select" className="w-full">
-                    <SelectValue placeholder={selectedUser?.role === 'hm' ? 'N/A (Top-Level Role)' : 'Select a manager'} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {managers.length > 0 ? managers.map((manager) => (
-                      <SelectItem key={manager.uid} value={manager.uid}>
-                         <div className="flex items-center justify-between w-full">
-                            <div className="flex items-center gap-2">
-                                <span>{manager.name}</span>
-                                {manager.uid === suggestion?.id && <Badge variant="outline">Suggested</Badge>}
-                            </div>
-                            <span className="text-xs text-muted-foreground capitalize">{manager.role}</span>
-                        </div>
-                      </SelectItem>
-                    )) : (
-                        <SelectItem value="no-managers" disabled>
-                           {selectedUser?.role !== 'hm' ? 'No eligible managers found.' : 'N/A'}
+              {selectedUser?.role === 'hm' ? (
+                 <Button onClick={handleFinalizeApproval} disabled={isLoading} className="mt-4">
+                    {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                    Finalize Approval
+                </Button>
+              ) : (
+                <>
+                {suggestion && (
+                  <Card className="bg-accent/30 border-accent">
+                      <CardContent className="p-4">
+                          <div className="flex items-center gap-2 mb-2">
+                              <Sparkles className="h-5 w-5 text-accent-foreground" />
+                              <h4 className="font-semibold text-accent-foreground">AI Suggestion</h4>
+                          </div>
+                          <p className="text-sm text-accent-foreground/80">{suggestion.reason}</p>
+                      </CardContent>
+                  </Card>
+                )}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium" htmlFor="manager-select">Assign Manager</label>
+                  <Select value={selectedManager} onValueChange={setSelectedManager}>
+                    <SelectTrigger id="manager-select" className="w-full">
+                      <SelectValue placeholder="Select a manager" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {managers.length > 0 ? managers.map((manager) => (
+                        <SelectItem key={manager.uid} value={manager.uid}>
+                          <div className="flex items-center justify-between w-full">
+                              <div className="flex items-center gap-2">
+                                  <span>{manager.name}</span>
+                                  {manager.uid === suggestion?.id && <Badge variant="outline">Suggested</Badge>}
+                              </div>
+                              <span className="text-xs text-muted-foreground capitalize">{manager.role}</span>
+                          </div>
                         </SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
+                      )) : (
+                          <SelectItem value="no-managers" disabled>
+                            No eligible managers found.
+                          </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-              <Button 
-                onClick={handleFinalizeApproval} 
-                disabled={isLoading || (selectedUser?.role !== 'hm' && !selectedManager)} 
-                className="mt-4"
-                >
-                {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
-                Finalize Approval
-              </Button>
+                <Button 
+                  onClick={handleFinalizeApproval} 
+                  disabled={isLoading || !selectedManager} 
+                  className="mt-4"
+                  >
+                  {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                  Finalize Approval
+                </Button>
+                </>
+              )}
             </div>
           )}
         </DialogContent>
