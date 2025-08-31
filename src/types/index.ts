@@ -20,7 +20,7 @@ export const roleRanks: Record<UserRole, number> = {
   admin: 99, // Admins can manage anyone
 };
 
-export type UserStatus = 'pending' | 'active' | 'inactive';
+export type UserStatus = 'pending' | 'active' | 'inactive' | 'rejected';
 
 export interface AppUser {
   uid: string;
@@ -34,6 +34,7 @@ export interface AppUser {
   managerName?: string; // denormalized for easy display
   teamId?: string; // Could be manager's UID
   teamSize?: number; // Added for manager logic
+  rejectionReason?: string; // Added for rejection flow
 }
 
 export interface Task {

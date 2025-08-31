@@ -10,15 +10,17 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { approveUserAction, getManagerSuggestionAction } from '../actions';
+import { approveUserAction, getManagerSuggestionAction, rejectUserAction } from '../actions';
 import { useToast } from '@/hooks/use-toast';
-import { LoaderCircle, Sparkles, UserCheck } from 'lucide-react';
+import { LoaderCircle, Sparkles, UserCheck, UserX, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 function getInitials(name: string) {
   return name
@@ -30,17 +32,39 @@ function getInitials(name: string) {
 export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers: AppUser[] }) {
   const [pendingUsers, setPendingUsers] = useState(initialPendingUsers);
   const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isApproveDialogOpen, setIsApproveDialogOpen] = useState(false);
+  const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [suggestion, setSuggestion] = useState<{ id: string; reason: string } | null>(null);
   const [managers, setManagers] = useState<AppUser[]>([]);
   const [selectedManager, setSelectedManager] = useState<string>('');
+  const [rejectionReason, setRejectionReason] = useState('');
   const { toast } = useToast();
 
   const handleApproveClick = async (user: AppUser) => {
     setSelectedUser(user);
-    setIsDialogOpen(true);
     setIsLoading(true);
+
+    if (user.role === 'manager') {
+      const res = await approveUserAction(user.uid, null);
+      if (res.success) {
+        toast({
+          title: 'Manager Approved',
+          description: `${user.name} is now an active manager.`,
+        });
+        setPendingUsers(pendingUsers.filter((u) => u.uid !== user.uid));
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Approval Failed',
+          description: res.error,
+        });
+      }
+      setIsLoading(false);
+      return;
+    }
+    
+    setIsApproveDialogOpen(true);
     setSelectedManager('');
     setSuggestion(null);
 
@@ -62,6 +86,12 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
     setIsLoading(false);
   };
 
+  const handleRejectClick = (user: AppUser) => {
+    setSelectedUser(user);
+    setRejectionReason('');
+    setIsRejectDialogOpen(true);
+  };
+
   const handleFinalizeApproval = async () => {
     if (!selectedUser || !selectedManager) {
       toast({ variant: 'destructive', title: 'Please select a manager.' });
@@ -75,7 +105,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
         description: `${selectedUser.name} is now an active member.`,
       });
       setPendingUsers(pendingUsers.filter((u) => u.uid !== selectedUser.uid));
-      setIsDialogOpen(false);
+      setIsApproveDialogOpen(false);
     } else {
       toast({
         variant: 'destructive',
@@ -85,6 +115,30 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
     }
     setIsLoading(false);
   };
+  
+  const handleFinalizeRejection = async () => {
+    if (!selectedUser || !rejectionReason) {
+      toast({ variant: 'destructive', title: 'Please provide a reason for rejection.' });
+      return;
+    }
+    setIsLoading(true);
+    const res = await rejectUserAction(selectedUser.uid, rejectionReason);
+    if (res.success) {
+      toast({
+        title: 'User Rejected',
+        description: `${selectedUser.name}'s account has been rejected.`,
+      });
+      setPendingUsers(pendingUsers.filter((u) => u.uid !== selectedUser.uid));
+      setIsRejectDialogOpen(false);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Rejection Failed',
+        description: res.error,
+      });
+    }
+    setIsLoading(false);
+  }
 
   return (
     <>
@@ -95,7 +149,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
               <TableHead>User</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
-              <TableHead className="text-right">Action</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -113,9 +167,12 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                   </TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell className="capitalize">{user.role}</TableCell>
-                  <TableCell className="text-right">
-                    <Button size="sm" onClick={() => handleApproveClick(user)}>
-                      <UserCheck className="mr-2 h-4 w-4" />
+                  <TableCell className="text-right space-x-2">
+                    <Button size="sm" variant="outline" onClick={() => handleRejectClick(user)}>
+                        <UserX className="mr-2 h-4 w-4" /> Reject
+                    </Button>
+                    <Button size="sm" onClick={() => handleApproveClick(user)} disabled={isLoading && selectedUser?.uid === user.uid}>
+                      {isLoading && selectedUser?.uid === user.uid ? <LoaderCircle className="h-4 w-4 animate-spin"/> : <UserCheck className="mr-2 h-4 w-4" />}
                       Approve
                     </Button>
                   </TableCell>
@@ -132,7 +189,8 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
         </Table>
       </div>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      {/* Approval Dialog */}
+      <Dialog open={isApproveDialogOpen} onOpenChange={setIsApproveDialogOpen}>
         <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
             <DialogTitle>Approve {selectedUser?.name}</DialogTitle>
@@ -146,13 +204,13 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
             <div className="grid gap-6 py-4">
               {suggestion && (
                 <Card className="bg-accent/30 border-accent">
-                    <div className="p-4">
+                    <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                             <Sparkles className="h-5 w-5 text-accent-foreground" />
                             <h4 className="font-semibold text-accent-foreground">AI Suggestion</h4>
                         </div>
                         <p className="text-sm text-accent-foreground/80">{suggestion.reason}</p>
-                    </div>
+                    </CardContent>
                 </Card>
               )}
               <div className="space-y-2">
@@ -167,7 +225,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                          <div className="flex items-center justify-between w-full">
                             <div className="flex items-center gap-2">
                                 <span>{manager.name}</span>
-                                {manager.uid === suggestion?.id && <Badge variant="outline" className="text-accent-foreground border-accent">Suggested</Badge>}
+                                {manager.uid === suggestion?.id && <Badge variant="outline">Suggested</Badge>}
                             </div>
                             <span className="text-xs text-muted-foreground capitalize">{manager.role}</span>
                         </div>
@@ -183,6 +241,33 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
               </Button>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* Rejection Dialog */}
+      <Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Reject {selectedUser?.name}</DialogTitle>
+            <DialogDescription>Please provide a reason for rejecting this user. This reason will be visible to the user.</DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-2">
+            <Label htmlFor="rejection-reason">Rejection Reason</Label>
+            <Textarea 
+              id="rejection-reason"
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              placeholder="e.g., Role not currently available, information mismatch..."
+              className="min-h-[100px]"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsRejectDialogOpen(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleFinalizeRejection} disabled={isLoading || !rejectionReason}>
+              {isLoading ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <UserX className="mr-2 h-4 w-4" />}
+              Confirm Rejection
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

@@ -1,9 +1,8 @@
 
 'use server';
 
-import { approveUser as approveUserInDb, getPotentialManagers, getUser } from '@/lib/data';
+import { approveUser as approveUserInDb, getPotentialManagers, getUser, rejectUser as rejectUserInDb } from '@/lib/data';
 import { revalidatePath } from 'next/cache';
-import { createTaskAction } from '../dashboard/actions';
 import { suggestOptimalManager } from '@/ai/flows/suggest-optimal-manager';
 
 export async function getManagerSuggestionAction(newUserUid: string) {
@@ -54,18 +53,26 @@ export async function getManagerSuggestionAction(newUserUid: string) {
   }
 }
 
-export async function approveUserAction(newUserUid: string, managerUid: string) {
+export async function approveUserAction(newUserUid: string, managerUid: string | null) {
     try {
         await approveUserInDb(newUserUid, managerUid);
         revalidatePath('/admin');
         revalidatePath('/profiles');
         
-        // Task creation is now removed from here, as we removed the AI flow that generated them.
-        // This can be a separate feature later.
-
         return { success: true };
     } catch (error) {
         console.error(error);
         return { success: false, error: error instanceof Error ? error.message : 'Failed to approve user.' };
+    }
+}
+
+export async function rejectUserAction(newUserUid: string, reason: string) {
+    try {
+        await rejectUserInDb(newUserUid, reason);
+        revalidatePath('/admin');
+        return { success: true };
+    } catch (error) {
+        console.error(error);
+        return { success: false, error: error instanceof Error ? error.message : 'Failed to reject user.' };
     }
 }

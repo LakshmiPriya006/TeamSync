@@ -68,18 +68,30 @@ export async function getUser(uid: string): Promise<AppUser | null> {
   return null;
 }
 
-export async function approveUser(uid: string, managerId: string) {
+export async function approveUser(uid: string, managerId: string | null) {
   const userRef = doc(db, 'users', uid);
-  const manager = await getUser(managerId);
-  if (!manager) throw new Error('Manager not found');
+  let manager: AppUser | null = null;
+  if(managerId) {
+    manager = await getUser(managerId);
+    if (!manager) throw new Error('Manager not found');
+  }
 
   await updateDoc(userRef, {
     status: 'active',
     managerId: managerId,
-    managerName: manager.name,
-    teamId: manager.teamId || manager.uid,
+    managerName: manager?.name ?? null,
+    teamId: manager?.teamId || manager?.uid || null,
   });
 }
+
+export async function rejectUser(uid: string, reason: string) {
+    const userRef = doc(db, 'users', uid);
+    await updateDoc(userRef, {
+        status: 'rejected',
+        rejectionReason: reason,
+    });
+}
+
 
 export async function getDashboardData(userId: string) {
   const user = await getUser(userId);
