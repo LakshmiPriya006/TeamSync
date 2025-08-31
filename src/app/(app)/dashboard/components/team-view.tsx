@@ -22,9 +22,11 @@ function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
 }
 
-function UserListItem({ user }: { user: AppUser }) {
+function UserListItem({ user, isTeamMember }: { user: AppUser, isTeamMember: boolean }) {
+  const { isManager } = useAuth();
+  const href = isManager && isTeamMember ? `/assign-task/${user.uid}` : `/profiles#${user.uid}`;
   return (
-    <Link href={`/profiles#${user.uid}`} className="flex items-center gap-3 p-2 -mx-2 rounded-md hover:bg-accent/50 transition-colors">
+    <Link href={href} className="flex items-center gap-3 p-2 -mx-2 rounded-md hover:bg-accent/50 transition-colors">
       <Avatar className="h-9 w-9">
         <AvatarImage src={user.photoURL ?? ''} />
         <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
@@ -87,7 +89,7 @@ export function TeamView({ userId }: { userId: string }) {
                 <GitMerge className="h-4 w-4"/>
                 My Manager
             </h4>
-            <UserListItem user={data.manager} />
+            <UserListItem user={data.manager} isTeamMember={false}/>
           </div>
         )}
 
@@ -101,7 +103,7 @@ export function TeamView({ userId }: { userId: string }) {
                 </h4>
               <div className="space-y-1">
                 {data.team.map((member) => (
-                  <UserListItem key={member.uid} user={member} />
+                  <UserListItem key={member.uid} user={member} isTeamMember={true}/>
                 ))}
               </div>
             </div>
@@ -118,7 +120,7 @@ export function TeamView({ userId }: { userId: string }) {
                 </h4>
               <div className="space-y-1">
                 {data.coworkers.map((member) => (
-                  <UserListItem key={member.uid} user={member} />
+                  <UserListItem key={member.uid} user={member} isTeamMember={false}/>
                 ))}
               </div>
             </div>
