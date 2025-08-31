@@ -196,10 +196,11 @@ export function TasksView({ userId }: { userId: string }) {
   }, [userId]);
   
   const handleToggleTask = async (taskId: string, currentStatus: boolean) => {
+    const newStatus = !currentStatus;
     startTransition(() => {
-      setOptimisticTasks({ taskId, completed: !currentStatus });
+      setOptimisticTasks({ taskId, completed: newStatus });
     });
-    await toggleTaskCompletionAction(taskId, currentStatus);
+    await toggleTaskCompletionAction(taskId, newStatus);
   };
   
   if (loading) {
@@ -292,6 +293,8 @@ export function TasksView({ userId }: { userId: string }) {
     </Card>
   );
 }
+
+    
 
     
 

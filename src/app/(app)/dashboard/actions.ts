@@ -1,3 +1,4 @@
+
 'use server';
 
 import { createTask as createTaskInDb, toggleTaskCompletion as toggleTaskCompletionInDb } from '@/lib/data';
@@ -14,12 +15,14 @@ export async function createTaskAction(taskData: Omit<Task, 'id' | 'createdAt' |
     }
 }
 
-export async function toggleTaskCompletionAction(taskId: string, currentStatus: boolean) {
+export async function toggleTaskCompletionAction(taskId: string, newStatus: boolean) {
     try {
-        await toggleTaskCompletionInDb(taskId, !currentStatus);
+        await toggleTaskCompletionInDb(taskId, newStatus);
         revalidatePath('/dashboard');
         return { success: true };
     } catch (error) {
         return { success: false, error: 'Failed to update task.' };
     }
 }
+
+    
