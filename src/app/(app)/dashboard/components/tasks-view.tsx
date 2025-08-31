@@ -164,7 +164,7 @@ function CreateTaskDialog({ children, onTaskCreate, teamMembers }: { children: R
 export function TasksView({ userId }: { userId: string }) {
   const [data, setData] = useState<{ assignedTasks: SerializableTask[]; personalTasks: SerializableTask[]; team: AppUser[] } | null>(null);
   const [loading, setLoading] = useState(true);
-  const { appUser, isManager, isAdmin } = useAuth();
+  const { appUser, isManager } = useAuth();
   const [isPending, startTransition] = useTransition();
 
 
@@ -215,8 +215,7 @@ export function TasksView({ userId }: { userId: string }) {
   const completedAssignedTasks = optimisticTasks?.assignedTasks.filter(t => t.completed) ?? [];
   const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => !t.completed) ?? [];
   const completedPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.completed) ?? [];
-  const isHM = appUser?.role === 'hm';
-  const showOnlyPersonalTasks = isAdmin || isHM;
+  const showOnlyPersonalTasks = !isManager && openAssignedTasks.length === 0 && completedAssignedTasks.length === 0;
 
   return (
     <Card>

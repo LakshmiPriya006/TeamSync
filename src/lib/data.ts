@@ -125,21 +125,6 @@ export async function getDashboardData(userId: string): Promise<{
     throw new Error('User not found');
   }
 
-  // Handle admin case separately
-  if (user.role === 'admin') {
-    const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true), orderBy('createdAt', 'desc'));
-    const personalTasksSnapshot = await getDocs(personalTasksQuery);
-    const personalTasks = personalTasksSnapshot.docs.map(doc => serializeTask({ id: doc.id, ...doc.data() } as Task));
-    return {
-      user,
-      manager: null,
-      team: [],
-      coworkers: [],
-      assignedTasks: [],
-      personalTasks,
-    };
-  }
-
   let manager: AppUser | null = null;
   if (user.managerId) {
     manager = await getUser(user.managerId);

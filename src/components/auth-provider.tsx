@@ -92,11 +92,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             router.replace('/rejected');
         } else if (appUser.status === 'active') {
             const isAdminUser = appUser.role === 'admin';
-            if (isAdminUser) {
-                 if (isAuthPage || pathname === '/') router.replace('/admin');
-            } else {
-                 if (isAdminPage) router.replace('/dashboard');
-                 if (isAuthPage || pathname === '/') router.replace('/dashboard');
+            if (!isAdminUser && isAdminPage) {
+                router.replace('/dashboard');
+            }
+            if (isAuthPage || pathname === '/') {
+                router.replace('/dashboard');
             }
         }
       }
@@ -110,7 +110,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isAdmin: appUser?.role === 'admin',
     isManager: 
         appUser?.role === 'manager' || 
-        appUser?.role === 'admin' || 
         appUser?.role === 'hm' || 
         appUser?.role === 'specialist' ||
         appUser?.role === 'executive' ||
