@@ -31,7 +31,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
   const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [recommendation, setRecommendation] = useState<{ id: string; reason: string } | null>(null);
+  const [recommendation, setRecommendation] = useState<{ id: string; reason: string, tasks: { title: string, description: string }[] } | null>(null);
   const [managers, setManagers] = useState<AppUser[]>([]);
   const [selectedManager, setSelectedManager] = useState<string>('');
   const { toast } = useToast();
@@ -45,7 +45,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
 
     const res = await getManagerRecommendationAction(user.uid);
     if (res.success && res.recommendation && res.managers) {
-      setRecommendation({ id: res.recommendation.recommendedManagerId, reason: res.recommendation.reason });
+      setRecommendation({ id: res.recommendation.recommendedManagerId, reason: res.recommendation.reason, tasks: res.recommendation.generatedTasks });
       setManagers(res.managers);
       setSelectedManager(res.recommendation.recommendedManagerId);
     } else {
@@ -66,7 +66,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
       return;
     }
     setIsLoading(true);
-    const res = await approveUserAction(selectedUser.uid, selectedManager);
+    const res = await approveUserAction(selectedUser.uid, selectedManager, recommendation?.tasks ?? []);
     if (res.success) {
       toast({
         title: 'User Approved',

@@ -107,7 +107,7 @@ function CreateTaskDialog({ open, setOpen, onTaskCreate, teamMembers }: { open: 
     } else {
       setIsPersonal(false);
     }
-  }, [teamMembers]);
+  }, [teamMembers, open]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -155,7 +155,7 @@ function CreateTaskDialog({ open, setOpen, onTaskCreate, teamMembers }: { open: 
   );
 }
 
-export function TasksView({ userId }: { userId: string, teamMembers?: AppUser[] }) {
+export function TasksView({ userId }: { userId: string }) {
   const [data, setData] = useState<{ assignedTasks: Task[]; personalTasks: Task[]; team: AppUser[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);

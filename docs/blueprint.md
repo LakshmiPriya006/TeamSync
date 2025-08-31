@@ -17,5 +17,5 @@
 - Accent color: HSL(180, 60%, 40%) / RGB(25, 170, 170) - A contrasting teal to highlight key actions and elements.
 - Body and headline font: 'Inter' (sans-serif) for a modern, neutral, and readable text.
 - Use simple, line-based icons from a consistent set (e.g., Font Awesome or Remix Icon) to represent tasks, users, and actions.
-- Utilize a clean, grid-based layout with ample white space to ensure readability and a professional appearance.
+- Utilize a clean, grid-based layout with ample white space to ensure readability and a professional appearance. The layout should be responsive and adapt to different screen sizes.
 - Incorporate subtle animations and transitions to enhance user experience (e.g., task completion animations or loading spinners).

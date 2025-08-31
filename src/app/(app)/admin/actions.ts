@@ -3,6 +3,7 @@
 import { recommendOptimalManager } from '@/ai/flows/recommend-optimal-manager';
 import { approveUser as approveUserInDb, getPotentialManagers, getUser } from '@/lib/data';
 import { revalidatePath } from 'next/cache';
+import { createTaskAction } from '../dashboard/actions';
 
 export async function getManagerRecommendationAction(newUserUid: string) {
   try {
@@ -40,11 +41,20 @@ export async function getManagerRecommendationAction(newUserUid: string) {
   }
 }
 
-export async function approveUserAction(newUserUid: string, managerUid: string) {
+export async function approveUserAction(newUserUid: string, managerUid: string, tasks: { title: string, description: string }[]) {
     try {
         await approveUserInDb(newUserUid, managerUid);
         revalidatePath('/admin');
         revalidatePath('/profiles');
+        for (const task of tasks) {
+          await createTaskAction({
+            title: task.title,
+            description: task.description,
+            assignedTo: newUserUid,
+            assignedBy: managerUid,
+            isPersonal: false,
+          });
+        }
         return { success: true };
     } catch (error) {
         console.error(error);
