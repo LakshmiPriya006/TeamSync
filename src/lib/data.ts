@@ -124,15 +124,12 @@ export async function getDashboardData(userId: string): Promise<{
   if (!user) {
     throw new Error('User not found');
   }
-  
-  const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true));
-  const personalTasksSnapshot = await getDocs(personalTasksQuery);
-  const personalTasks = personalTasksSnapshot.docs
-    .map(doc => serializeTask({ id: doc.id, ...doc.data() } as Task))
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   // Handle admin case separately
   if (user.role === 'admin') {
+    const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true), orderBy('createdAt', 'desc'));
+    const personalTasksSnapshot = await getDocs(personalTasksQuery);
+    const personalTasks = personalTasksSnapshot.docs.map(doc => serializeTask({ id: doc.id, ...doc.data() } as Task));
     return {
       user,
       manager: null,
@@ -142,7 +139,7 @@ export async function getDashboardData(userId: string): Promise<{
       personalTasks,
     };
   }
-  
+
   let manager: AppUser | null = null;
   if (user.managerId) {
     manager = await getUser(user.managerId);
@@ -155,21 +152,23 @@ export async function getDashboardData(userId: string): Promise<{
   let coworkers: AppUser[] = [];
   if (user.managerId) {
     const coworkersQuery = query(
-      collection(db, 'users'), 
-      where('managerId', '==', user.managerId), 
+      collection(db, 'users'),
+      where('managerId', '==', user.managerId),
       where('status', '==', 'active')
     );
     const coworkersSnapshot = await getDocs(coworkersQuery);
     coworkers = coworkersSnapshot.docs
-        .map(doc => doc.data() as AppUser)
-        .filter(coworker => coworker.uid !== userId);
+      .map(doc => doc.data() as AppUser)
+      .filter(coworker => coworker.uid !== userId);
   }
+
+  // Fetch all tasks for the user, then filter client-side
+  const allTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), orderBy('createdAt', 'desc'));
+  const allTasksSnapshot = await getDocs(allTasksQuery);
+  const allTasks = allTasksSnapshot.docs.map(doc => serializeTask({ id: doc.id, ...doc.data() } as Task));
   
-  const assignedTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', false));
-  const assignedTasksSnapshot = await getDocs(assignedTasksQuery);
-  const assignedTasks = assignedTasksSnapshot.docs
-    .map(doc => serializeTask({ id: doc.id, ...doc.data() } as Task))
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const assignedTasks = allTasks.filter(task => !task.isPersonal);
+  const personalTasks = allTasks.filter(task => task.isPersonal);
 
   return { user, manager, team, coworkers, assignedTasks, personalTasks };
 }
