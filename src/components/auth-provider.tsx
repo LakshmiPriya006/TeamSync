@@ -47,24 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const unsub = onSnapshot(doc(db, 'users', user.uid), (doc) => {
         if (doc.exists()) {
           const userData = doc.data() as AppUser;
-          
-          if (userData.status === 'pending') {
-            setAppUser(userData);
-            if (pathname !== '/pending-approval') {
-              router.replace('/pending-approval');
-            }
-          } else if (userData.status === 'rejected') {
-            setAppUser(userData);
-            if (pathname !== '/rejected') {
-                router.replace('/rejected');
-            }
-          } else if (userData.status === 'active') {
-            setAppUser(userData);
-          } else {
-            // Handle inactive user, sign them out
-            setAppUser(null);
-            auth.signOut();
-          }
+          setAppUser(userData);
         } else {
           // User exists in Auth but not in Firestore, might be mid-signup or an admin without a user doc
           if (user.email === 'admin123@nxtwave.co.in') {
@@ -84,17 +67,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       return () => unsub();
     }
-  }, [user, router, pathname]);
+  }, [user]);
 
   useEffect(() => {
+    if (!loading && appUser) {
+        if (appUser.status === 'pending' && pathname !== '/pending-approval') {
+            router.replace('/pending-approval');
+        } else if (appUser.status === 'rejected' && pathname !== '/rejected') {
+            router.replace('/rejected');
+        }
+    }
+
     if (!loading) {
       const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup');
       const isAdminLogin = pathname.startsWith('/admin/login');
       const isAdminPage = pathname.startsWith('/admin');
       const isPublicPage = isAuthPage || isAdminLogin || pathname === '/' || pathname === '/pending-approval' || pathname === '/rejected';
-
       const isAppPage = !isPublicPage;
-      
       const isAdminUser = appUser?.role === 'admin' || appUser?.role === 'hm';
 
       if (!user && (isAppPage || (isAdminPage && !isAdminLogin))) {
