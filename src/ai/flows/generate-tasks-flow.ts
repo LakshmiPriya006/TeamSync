@@ -15,7 +15,7 @@ const GenerateTasksInputSchema = z.object({
 });
 export type GenerateTasksInput = z.infer<typeof GenerateTasksInputSchema>;
 
-const GenerateTasksOutputSchema = z.object({
+export const GenerateTasksOutputSchema = z.object({
   tasks: z
     .array(
       z.object({

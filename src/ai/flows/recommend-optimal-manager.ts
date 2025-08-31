@@ -10,7 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import {generateTasks, GenerateTasksOutput} from './generate-tasks-flow';
+import {generateTasks, GenerateTasksOutput, GenerateTasksOutputSchema} from './generate-tasks-flow';
 
 const RecommendOptimalManagerInputSchema = z.object({
   newUserSkills: z.array(z.string()).describe('The skills of the new user.'),
