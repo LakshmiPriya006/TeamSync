@@ -104,7 +104,7 @@ function CreateTaskDialog({ children, onTaskCreate, teamMembers }: { children: R
   };
   
   useEffect(() => {
-    if(!teamMembers){
+    if(!teamMembers || teamMembers.length === 0){
       setIsPersonal(true);
     } else {
       setIsPersonal(false);
@@ -129,13 +129,13 @@ function CreateTaskDialog({ children, onTaskCreate, teamMembers }: { children: R
             <Label htmlFor="description">Description</Label>
             <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add more details..." />
           </div>
-          {teamMembers && (
+          {teamMembers && teamMembers.length > 0 && (
             <div className="flex items-center space-x-2">
                 <Checkbox id="personal-task" checked={isPersonal} onCheckedChange={(checked) => setIsPersonal(!!checked)} />
                 <Label htmlFor="personal-task">This is a personal task for myself</Label>
             </div>
           )}
-          {teamMembers && !isPersonal && (
+          {teamMembers && teamMembers.length > 0 && !isPersonal && (
             <div className="space-y-2">
               <Label htmlFor="assign-to">Assign to</Label>
               <Select value={assignedTo} onValueChange={setAssignedTo}>
@@ -288,5 +288,6 @@ export function TasksView({ userId }: { userId: string }) {
     </Card>
   );
 }
+
 
 

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAuth } from '@/components/auth-provider';
@@ -30,7 +31,7 @@ function UserListItem({ user }: { user: AppUser }) {
       </Avatar>
       <div>
         <p className="font-medium text-sm">{user.name}</p>
-        <p className="text-xs text-muted-foreground">{user.role}</p>
+        <p className="text-xs text-muted-foreground capitalize">{user.role}</p>
       </div>
     </Link>
   );
@@ -60,7 +61,7 @@ export function TeamView({ userId }: { userId: string }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>My Team</CardTitle>
+          <CardTitle>My Organization</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <Skeleton className="h-10 w-full" />
@@ -92,7 +93,7 @@ export function TeamView({ userId }: { userId: string }) {
 
         {data?.team && data.team.length > 0 && (
           <>
-            <Separator />
+            {data.manager && <Separator />}
             <div>
               <h4 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
                 <Users className="h-4 w-4"/>
@@ -122,6 +123,10 @@ export function TeamView({ userId }: { userId: string }) {
               </div>
             </div>
           </>
+        )}
+
+        {!data?.manager && (!data?.team || data.team.length === 0) && (!data?.coworkers || data.coworkers.length === 0) && (
+            <p className="text-sm text-muted-foreground text-center py-4">Your organization chart is currently empty.</p>
         )}
       </CardContent>
     </Card>
