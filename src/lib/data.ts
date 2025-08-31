@@ -176,15 +176,15 @@ export async function getDashboardData(userId: string): Promise<{
 export async function getAssignedTasksForUser(userId: string): Promise<SerializableTask[]> {
     const q = query(
         collection(db, 'tasks'),
-        where('assignedTo', '==', userId),
-        orderBy('createdAt', 'desc')
+        where('assignedTo', '==', userId)
     );
     const querySnapshot = await getDocs(q);
     const tasks = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
     
-    // Filter out personal tasks in code and convert Timestamps to strings
+    // Filter out personal tasks and sort in code
     return tasks
         .filter(task => !task.isPersonal)
+        .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
         .map(serializeTask);
 }
 
