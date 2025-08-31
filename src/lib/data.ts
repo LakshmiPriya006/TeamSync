@@ -106,10 +106,15 @@ export async function getDashboardData(userId: string) {
   const teamSnapshot = await getDocs(teamQuery);
   const team = teamSnapshot.docs.map(doc => doc.data() as AppUser);
 
-  const coworkersQuery = query(collection(db, 'users'), where('managerId', '==', user.managerId), where('uid', '!=', userId), where('status', '==', 'active'));
-  const coworkersSnapshot = await getDocs(coworkersQuery);
-  const coworkers = coworkersSnapshot.docs.map(doc => doc.data() as AppUser);
-
+  let coworkers: AppUser[] = [];
+  if (user.managerId) {
+    const coworkersQuery = query(collection(db, 'users'), where('managerId', '==', user.managerId), where('status', '==', 'active'));
+    const coworkersSnapshot = await getDocs(coworkersQuery);
+    coworkers = coworkersSnapshot.docs
+        .map(doc => doc.data() as AppUser)
+        .filter(coworker => coworker.uid !== userId); // filter out the user themselves
+  }
+  
   const assignedTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', false), orderBy('createdAt', 'desc'));
   const assignedTasksSnapshot = await getDocs(assignedTasksQuery);
   const assignedTasks = assignedTasksSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
