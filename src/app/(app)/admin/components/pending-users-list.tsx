@@ -93,7 +93,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
             <TableRow>
               <TableHead>User</TableHead>
               <TableHead>Email</TableHead>
-              <TableHead>Skills</TableHead>
+              <TableHead>Role</TableHead>
               <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
@@ -111,13 +111,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                     </div>
                   </TableCell>
                   <TableCell>{user.email}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {user.skills.map((skill) => (
-                        <Badge key={skill} variant="secondary">{skill}</Badge>
-                      ))}
-                    </div>
-                  </TableCell>
+                  <TableCell className="capitalize">{user.role}</TableCell>
                   <TableCell className="text-right">
                     <Button size="sm" onClick={() => handleApproveClick(user)}>
                       <UserCheck className="mr-2 h-4 w-4" />
