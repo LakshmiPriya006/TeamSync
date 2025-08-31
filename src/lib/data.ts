@@ -23,9 +23,11 @@ export async function getPendingUsers(): Promise<AppUser[]> {
 }
 
 export async function getActiveUsers(): Promise<AppUser[]> {
-  const q = query(collection(db, 'users'), where('status', '==', 'active'), orderBy('name'));
+  const q = query(collection(db, 'users'), where('status', '==', 'active'));
   const querySnapshot = await getDocs(q);
-  return querySnapshot.docs.map((doc) => doc.data() as AppUser);
+  const users = querySnapshot.docs.map((doc) => doc.data() as AppUser);
+  // Sort by name client-side to avoid needing a composite index
+  return users.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 
