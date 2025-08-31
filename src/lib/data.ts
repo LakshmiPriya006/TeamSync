@@ -115,19 +115,28 @@ export async function getDashboardData(userId: string) {
         .filter(coworker => coworker.uid !== userId); // filter out the user themselves
   }
   
-  const assignedTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', false));
+  const assignedTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', false), orderBy('createdAt', 'desc'));
   const assignedTasksSnapshot = await getDocs(assignedTasksQuery);
   const assignedTasks = assignedTasksSnapshot.docs
-    .map(doc => ({ id: doc.id, ...doc.data() } as Task))
-    .sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
-
-  const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true));
+    .map(doc => ({ id: doc.id, ...doc.data() } as Task));
+    
+  const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true), orderBy('createdAt', 'desc'));
   const personalTasksSnapshot = await getDocs(personalTasksQuery);
   const personalTasks = personalTasksSnapshot.docs
-    .map(doc => ({ id: doc.id, ...doc.data() } as Task))
-    .sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+    .map(doc => ({ id: doc.id, ...doc.data() } as Task));
 
   return { user, manager, team, coworkers, assignedTasks, personalTasks };
+}
+
+export async function getAssignedTasksForUser(userId: string): Promise<Task[]> {
+    const q = query(
+        collection(db, 'tasks'),
+        where('assignedTo', '==', userId),
+        where('isPersonal', '==', false),
+        orderBy('createdAt', 'desc')
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
 }
 
 export async function createTask(task: Omit<Task, 'id' | 'createdAt'>) {

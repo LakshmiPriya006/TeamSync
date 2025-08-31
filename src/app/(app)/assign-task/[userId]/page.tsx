@@ -3,8 +3,8 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { getUser } from '@/lib/data';
-import { AppUser } from '@/types';
+import { getAssignedTasksForUser, getUser } from '@/lib/data';
+import { AppUser, Task } from '@/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
@@ -14,12 +14,32 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { createTaskAction } from '../../dashboard/actions';
 import { useAuth } from '@/components/auth-provider';
-import { ArrowLeft, Briefcase, LoaderCircle, Mail, UserPlus } from 'lucide-react';
+import { ArrowLeft, Briefcase, CheckCircle2, Circle, ListTodo, LoaderCircle, Mail, UserPlus } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
+import { Separator } from '@/components/ui/separator';
 
 function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
+}
+
+function AssignedTasksList({ tasks }: { tasks: Task[] }) {
+    if (tasks.length === 0) {
+        return <p className="text-sm text-muted-foreground text-center py-4">This user has no assigned tasks.</p>;
+    }
+    return (
+        <div className="space-y-3">
+            {tasks.map((task) => (
+                <div key={task.id} className="flex items-start gap-3">
+                    {task.completed ? <CheckCircle2 className="h-5 w-5 text-accent mt-1" /> : <Circle className="h-5 w-5 text-muted-foreground mt-1" />}
+                    <div>
+                        <p className={`font-medium ${task.completed ? 'line-through text-muted-foreground' : ''}`}>{task.title}</p>
+                        <p className="text-sm text-muted-foreground">{task.description}</p>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
 }
 
 export default function AssignTaskPage() {
@@ -29,13 +49,15 @@ export default function AssignTaskPage() {
   const { toast } = useToast();
 
   const [teamMember, setTeamMember] = useState<AppUser | null>(null);
+  const [assignedTasks, setAssignedTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    async function fetchUser() {
+    async function fetchData() {
+      if (!userId) return;
       try {
         setLoading(true);
         const user = await getUser(userId as string);
@@ -45,16 +67,18 @@ export default function AssignTaskPage() {
           return;
         }
         setTeamMember(user);
+        
+        const tasks = await getAssignedTasksForUser(userId as string);
+        setAssignedTasks(tasks);
+
       } catch (error) {
-        console.error("Failed to fetch user", error);
+        console.error("Failed to fetch user data", error);
         toast({ variant: 'destructive', title: 'Failed to load user data' });
       } finally {
         setLoading(false);
       }
     }
-    if (userId) {
-      fetchUser();
-    }
+    fetchData();
   }, [userId, router, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -85,21 +109,31 @@ export default function AssignTaskPage() {
     return (
         <div className="space-y-4">
              <Skeleton className="h-8 w-32" />
-             <Card>
-                <CardHeader><Skeleton className="h-8 w-48" /></CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex items-center gap-4">
-                        <Skeleton className="h-16 w-16 rounded-full" />
-                        <div className="space-y-2">
-                             <Skeleton className="h-6 w-32" />
-                             <Skeleton className="h-4 w-24" />
+             <div className="grid md:grid-cols-2 gap-6">
+                <Card>
+                    <CardHeader><Skeleton className="h-8 w-48" /></CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="flex items-center gap-4">
+                            <Skeleton className="h-16 w-16 rounded-full" />
+                            <div className="space-y-2">
+                                 <Skeleton className="h-6 w-32" />
+                                 <Skeleton className="h-4 w-24" />
+                            </div>
                         </div>
-                    </div>
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-20 w-full" />
-                </CardContent>
-                <CardFooter><Skeleton className="h-10 w-24" /></CardFooter>
-            </Card>
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-20 w-full" />
+                    </CardContent>
+                    <CardFooter><Skeleton className="h-10 w-24" /></CardFooter>
+                </Card>
+                <Card>
+                    <CardHeader><Skeleton className="h-8 w-56" /></CardHeader>
+                    <CardContent className="space-y-4">
+                        <Skeleton className="h-8 w-full" />
+                        <Skeleton className="h-8 w-full" />
+                        <Skeleton className="h-8 w-full" />
+                    </CardContent>
+                </Card>
+             </div>
         </div>
     );
   }
@@ -118,64 +152,80 @@ export default function AssignTaskPage() {
                 </Link>
             </Button>
         </div>
-      <Card className="max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UserPlus className="h-6 w-6 text-primary" />
-            <span>Assign Task to {teamMember.name}</span>
-            </CardTitle>
-          <CardDescription>Create a new task and assign it directly to your team member.</CardDescription>
-        </CardHeader>
-        <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-6">
-                <div className="flex items-start gap-4 p-4 rounded-md bg-accent/30">
-                    <Avatar className="h-16 w-16 border">
-                        <AvatarImage src={teamMember.photoURL ?? ''} />
-                        <AvatarFallback>{getInitials(teamMember.name)}</AvatarFallback>
-                    </Avatar>
-                    <div className="space-y-1 text-sm">
-                        <p className="font-bold text-base text-accent-foreground">{teamMember.name}</p>
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                            <Briefcase className="h-4 w-4" />
-                            <span className="capitalize">{teamMember.role}</span>
+        <div className="grid gap-8 md:grid-cols-2">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <UserPlus className="h-6 w-6 text-primary" />
+                        <span>Assign Task to {teamMember.name}</span>
+                    </CardTitle>
+                    <CardDescription>Create a new task and assign it directly to your team member.</CardDescription>
+                </CardHeader>
+                <form onSubmit={handleSubmit}>
+                    <CardContent className="space-y-6">
+                        <div className="flex items-start gap-4 p-4 rounded-md bg-accent/30">
+                            <Avatar className="h-16 w-16 border">
+                                <AvatarImage src={teamMember.photoURL ?? ''} />
+                                <AvatarFallback>{getInitials(teamMember.name)}</AvatarFallback>
+                            </Avatar>
+                            <div className="space-y-1 text-sm">
+                                <p className="font-bold text-base text-accent-foreground">{teamMember.name}</p>
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <Briefcase className="h-4 w-4" />
+                                    <span className="capitalize">{teamMember.role}</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <Mail className="h-4 w-4" />
+                                    <span>{teamMember.email}</span>
+                                </div>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                            <Mail className="h-4 w-4" />
-                            <span>{teamMember.email}</span>
-                        </div>
-                    </div>
-                </div>
 
-                <div className="space-y-2">
-                    <Label htmlFor="title">Task Title</Label>
-                    <Input 
-                        id="title" 
-                        value={title} 
-                        onChange={e => setTitle(e.target.value)} 
-                        placeholder="e.g., Prepare weekly report" 
-                        required
-                        disabled={isSubmitting}
-                    />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="description">Description (Optional)</Label>
-                    <Textarea 
-                        id="description" 
-                        value={description} 
-                        onChange={e => setDescription(e.target.value)} 
-                        placeholder="Add any extra details, links, or instructions..."
-                        disabled={isSubmitting}
-                    />
-                </div>
-            </CardContent>
-            <CardFooter>
-                <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
-                    Assign Task
-                </Button>
-            </CardFooter>
-        </form>
-      </Card>
+                        <div className="space-y-2">
+                            <Label htmlFor="title">Task Title</Label>
+                            <Input 
+                                id="title" 
+                                value={title} 
+                                onChange={e => setTitle(e.target.value)} 
+                                placeholder="e.g., Prepare weekly report" 
+                                required
+                                disabled={isSubmitting}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="description">Description (Optional)</Label>
+                            <Textarea 
+                                id="description" 
+                                value={description} 
+                                onChange={e => setDescription(e.target.value)} 
+                                placeholder="Add any extra details, links, or instructions..."
+                                disabled={isSubmitting}
+                            />
+                        </div>
+                    </CardContent>
+                    <CardFooter>
+                        <Button type="submit" disabled={isSubmitting}>
+                            {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                            Assign Task
+                        </Button>
+                    </CardFooter>
+                </form>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <ListTodo className="h-6 w-6 text-primary" />
+                        <span>{teamMember.name.split(' ')[0]}'s Assigned Tasks</span>
+                    </CardTitle>
+                    <CardDescription>A view of all non-personal tasks assigned to this user.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <AssignedTasksList tasks={assignedTasks} />
+                </CardContent>
+            </Card>
+        </div>
     </div>
   );
 }
+
