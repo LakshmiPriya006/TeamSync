@@ -17,6 +17,14 @@ import {
 import { db } from './firebase';
 import { AppUser, Task, roleRanks, UserRole, SerializableTask } from '@/types';
 
+function serializeTask(task: Task): SerializableTask {
+    return {
+        ...task,
+        createdAt: task.createdAt.toDate().toISOString(),
+        dueDate: task.dueDate?.toDate().toISOString() || undefined,
+    };
+}
+
 export async function getPendingUsers(): Promise<AppUser[]> {
   const q = query(collection(db, 'users'), where('status', '==', 'pending'));
   const querySnapshot = await getDocs(q);
@@ -104,7 +112,14 @@ export async function rejectUser(uid: string, reason: string) {
 }
 
 
-export async function getDashboardData(userId: string) {
+export async function getDashboardData(userId: string): Promise<{
+  user: AppUser;
+  manager: AppUser | null;
+  team: AppUser[];
+  coworkers: AppUser[];
+  assignedTasks: SerializableTask[];
+  personalTasks: SerializableTask[];
+}> {
   const user = await getUser(userId);
   if (!user) {
     throw new Error('User not found');
@@ -113,8 +128,8 @@ export async function getDashboardData(userId: string) {
   const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true));
   const personalTasksSnapshot = await getDocs(personalTasksQuery);
   const personalTasks = personalTasksSnapshot.docs
-    .map(doc => ({ id: doc.id, ...doc.data() } as Task))
-    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+    .map(doc => serializeTask({ id: doc.id, ...doc.data() } as Task))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   // Handle admin case separately
   if (user.role === 'admin') {
@@ -153,8 +168,8 @@ export async function getDashboardData(userId: string) {
   const assignedTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', false));
   const assignedTasksSnapshot = await getDocs(assignedTasksQuery);
   const assignedTasks = assignedTasksSnapshot.docs
-    .map(doc => ({ id: doc.id, ...doc.data() } as Task))
-    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+    .map(doc => serializeTask({ id: doc.id, ...doc.data() } as Task))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return { user, manager, team, coworkers, assignedTasks, personalTasks };
 }

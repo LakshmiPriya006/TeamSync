@@ -16,12 +16,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { getDashboardData } from '@/lib/data';
-import { AppUser, Task } from '@/types';
+import { AppUser, SerializableTask } from '@/types';
 import { format } from 'date-fns';
 import { CheckCircle2, FilePenLine, ListTodo, LoaderCircle, Plus, User } from 'lucide-react';
 import { useEffect, useState, useOptimistic, ReactNode, Fragment, useTransition } from 'react';
 
-function TaskItem({ task, onToggle }: { task: Task; onToggle: (id: string, status: boolean) => void }) {
+function TaskItem({ task, onToggle }: { task: SerializableTask; onToggle: (id: string, status: boolean) => void }) {
   return (
     <div className="flex items-start gap-3 py-3">
       <Checkbox
@@ -37,7 +37,7 @@ function TaskItem({ task, onToggle }: { task: Task; onToggle: (id: string, statu
         <p className="text-sm text-muted-foreground">{task.description}</p>
         {task.dueDate && (
           <p className="text-xs text-muted-foreground">
-            Due: {format(task.dueDate.toDate(), 'PPP')}
+            Due: {format(new Date(task.dueDate), 'PPP')}
           </p>
         )}
       </div>
@@ -45,7 +45,7 @@ function TaskItem({ task, onToggle }: { task: Task; onToggle: (id: string, statu
   );
 }
 
-function TaskList({ tasks, onToggle }: { tasks: Task[]; onToggle: (id: string, status: boolean) => void }) {
+function TaskList({ tasks, onToggle }: { tasks: SerializableTask[]; onToggle: (id: string, status: boolean) => void }) {
   if (tasks.length === 0) {
     return <p className="text-sm text-muted-foreground text-center py-8">No tasks here. All clear!</p>;
   }
@@ -161,7 +161,7 @@ function CreateTaskDialog({ children, onTaskCreate, teamMembers }: { children: R
 }
 
 export function TasksView({ userId }: { userId: string }) {
-  const [data, setData] = useState<{ assignedTasks: Task[]; personalTasks: Task[]; team: AppUser[] } | null>(null);
+  const [data, setData] = useState<{ assignedTasks: SerializableTask[]; personalTasks: SerializableTask[]; team: AppUser[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const { appUser, isManager, isAdmin } = useAuth();
   const [isPending, startTransition] = useTransition();
