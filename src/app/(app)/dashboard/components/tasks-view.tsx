@@ -19,7 +19,7 @@ import { getDashboardData } from '@/lib/data';
 import { AppUser, Task } from '@/types';
 import { format } from 'date-fns';
 import { CheckCircle2, FilePenLine, ListTodo, LoaderCircle, Plus, User } from 'lucide-react';
-import { useEffect, useState, useOptimistic } from 'react';
+import { useEffect, useState, useOptimistic, ReactNode } from 'react';
 
 function TaskItem({ task, onToggle }: { task: Task; onToggle: (id: string, status: boolean) => void }) {
   return (
@@ -61,8 +61,9 @@ function TaskList({ tasks, onToggle }: { tasks: Task[]; onToggle: (id: string, s
   );
 }
 
-function CreateTaskDialog({ open, setOpen, onTaskCreate, teamMembers }: { open: boolean; setOpen: (open: boolean) => void; onTaskCreate: () => void; teamMembers?: AppUser[] }) {
+function CreateTaskDialog({ children, onTaskCreate, teamMembers }: { children: ReactNode; onTaskCreate: () => void; teamMembers?: AppUser[] }) {
   const { appUser } = useAuth();
+  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [assignedTo, setAssignedTo] = useState('');
@@ -112,6 +113,9 @@ function CreateTaskDialog({ open, setOpen, onTaskCreate, teamMembers }: { open: 
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+            {children}
+        </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create a new task</DialogTitle>
@@ -159,7 +163,6 @@ function CreateTaskDialog({ open, setOpen, onTaskCreate, teamMembers }: { open: 
 export function TasksView({ userId }: { userId: string }) {
   const [data, setData] = useState<{ assignedTasks: Task[]; personalTasks: Task[]; team: AppUser[] } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
 
   const [optimisticTasks, setOptimisticTasks] = useOptimistic(
     data,
@@ -215,11 +218,14 @@ export function TasksView({ userId }: { userId: string }) {
                 <CardDescription>All your assigned and personal tasks.</CardDescription>
             </div>
         </div>
-        <DialogTrigger asChild>
-          <Button onClick={() => setCreateDialogOpen(true)}>
+        <CreateTaskDialog 
+          onTaskCreate={fetchData} 
+          teamMembers={isManager ? data?.team : undefined}
+        >
+          <Button>
             <Plus className="mr-2 h-4 w-4" /> New Task
           </Button>
-        </DialogTrigger>
+        </CreateTaskDialog>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="assigned">
@@ -259,12 +265,6 @@ export function TasksView({ userId }: { userId: string }) {
           </TabsContent>
         </Tabs>
       </CardContent>
-      <CreateTaskDialog 
-        open={isCreateDialogOpen} 
-        setOpen={setCreateDialogOpen} 
-        onTaskCreate={fetchData} 
-        teamMembers={isManager ? data?.team : undefined}
-        />
     </Card>
   );
 }
