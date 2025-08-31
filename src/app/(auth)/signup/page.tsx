@@ -94,7 +94,6 @@ export default function SignupPage() {
                 <SelectContent>
                     <SelectItem value="member">Member</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
                 </SelectContent>
             </Select>
           </div>
