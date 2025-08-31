@@ -1,0 +1,107 @@
+'use server';
+
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  doc,
+  getDoc,
+  updateDoc,
+  addDoc,
+  Timestamp,
+  orderBy,
+  limit,
+} from 'firebase/firestore';
+import { db } from './firebase';
+import { AppUser, Task } from '@/types';
+
+export async function getPendingUsers(): Promise<AppUser[]> {
+  const q = query(collection(db, 'users'), where('status', '==', 'pending'));
+  const querySnapshot = await getDocs(q);
+  return querySnapshot.docs.map((doc) => doc.data() as AppUser);
+}
+
+export async function getActiveUsers(): Promise<AppUser[]> {
+  const q = query(collection(db, 'users'), where('status', '==', 'active'), orderBy('name'));
+  const querySnapshot = await getDocs(q);
+  return querySnapshot.docs.map((doc) => doc.data() as AppUser);
+}
+
+
+export async function getPotentialManagers(): Promise<AppUser[]> {
+  const q = query(collection(db, 'users'), where('role', 'in', ['admin', 'manager']), where('status', '==', 'active'));
+  const querySnapshot = await getDocs(q);
+  const managers = querySnapshot.docs.map((doc) => doc.data() as AppUser);
+  
+  // Also get team sizes
+  const managerWithTeamSize = await Promise.all(managers.map(async (manager) => {
+    const teamQuery = query(collection(db, 'users'), where('managerId', '==', manager.uid));
+    const teamSnapshot = await getDocs(teamQuery);
+    return { ...manager, teamSize: teamSnapshot.size };
+  }));
+
+  return managerWithTeamSize;
+}
+
+export async function getUser(uid: string): Promise<AppUser | null> {
+  const docRef = doc(db, 'users', uid);
+  const docSnap = await getDoc(docRef);
+  if (docSnap.exists()) {
+    return docSnap.data() as AppUser;
+  }
+  return null;
+}
+
+export async function approveUser(uid: string, managerId: string) {
+  const userRef = doc(db, 'users', uid);
+  const manager = await getUser(managerId);
+  if (!manager) throw new Error('Manager not found');
+
+  await updateDoc(userRef, {
+    status: 'active',
+    managerId: managerId,
+    managerName: manager.name,
+    teamId: manager.teamId || manager.uid,
+  });
+}
+
+export async function getDashboardData(userId: string) {
+  const user = await getUser(userId);
+  if (!user) throw new Error('User not found');
+
+  let manager: AppUser | null = null;
+  if (user.managerId) {
+    manager = await getUser(user.managerId);
+  }
+
+  const teamQuery = query(collection(db, 'users'), where('managerId', '==', userId), where('status', '==', 'active'));
+  const teamSnapshot = await getDocs(teamQuery);
+  const team = teamSnapshot.docs.map(doc => doc.data() as AppUser);
+
+  const coworkersQuery = query(collection(db, 'users'), where('managerId', '==', user.managerId), where('uid', '!=', userId), where('status', '==', 'active'));
+  const coworkersSnapshot = await getDocs(coworkersQuery);
+  const coworkers = coworkersSnapshot.docs.map(doc => doc.data() as AppUser);
+
+  const assignedTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', false), orderBy('createdAt', 'desc'));
+  const assignedTasksSnapshot = await getDocs(assignedTasksQuery);
+  const assignedTasks = assignedTasksSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
+
+  const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true), orderBy('createdAt', 'desc'));
+  const personalTasksSnapshot = await getDocs(personalTasksQuery);
+  const personalTasks = personalTasksSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
+
+  return { user, manager, team, coworkers, assignedTasks, personalTasks };
+}
+
+export async function createTask(task: Omit<Task, 'id' | 'createdAt'>) {
+  await addDoc(collection(db, 'tasks'), {
+    ...task,
+    createdAt: Timestamp.now(),
+  });
+}
+
+export async function toggleTaskCompletion(taskId: string, completed: boolean) {
+  const taskRef = doc(db, 'tasks', taskId);
+  await updateDoc(taskRef, { completed });
+}

@@ -1,0 +1,129 @@
+'use client';
+
+import { useAuth } from '@/components/auth-provider';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import { getDashboardData } from '@/lib/data';
+import { AppUser } from '@/types';
+import { Building, GitMerge, Users } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
+type TeamData = {
+  manager: AppUser | null;
+  team: AppUser[];
+  coworkers: AppUser[];
+};
+
+function getInitials(name: string) {
+    return name?.split(' ').map((n) => n[0]).join('') || '';
+}
+
+function UserListItem({ user }: { user: AppUser }) {
+  return (
+    <Link href={`/profiles#${user.uid}`} className="flex items-center gap-3 p-2 -mx-2 rounded-md hover:bg-accent/50 transition-colors">
+      <Avatar className="h-9 w-9">
+        <AvatarImage src={user.photoURL ?? ''} />
+        <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+      </Avatar>
+      <div>
+        <p className="font-medium text-sm">{user.name}</p>
+        <p className="text-xs text-muted-foreground">{user.role}</p>
+      </div>
+    </Link>
+  );
+}
+
+
+export function TeamView({ userId }: { userId: string }) {
+  const [data, setData] = useState<TeamData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+        const { manager, team, coworkers } = await getDashboardData(userId);
+        setData({ manager, team, coworkers });
+      } catch (error) {
+        console.error("Failed to fetch team data", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, [userId]);
+
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>My Team</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+            <Building className="h-5 w-5 text-primary" />
+            <span>My Organization</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {data?.manager && (
+          <div>
+            <h4 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
+                <GitMerge className="h-4 w-4"/>
+                My Manager
+            </h4>
+            <UserListItem user={data.manager} />
+          </div>
+        )}
+
+        {data?.team && data.team.length > 0 && (
+          <>
+            <Separator />
+            <div>
+              <h4 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
+                <Users className="h-4 w-4"/>
+                My Team
+                </h4>
+              <div className="space-y-1">
+                {data.team.map((member) => (
+                  <UserListItem key={member.uid} user={member} />
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {data?.coworkers && data.coworkers.length > 0 && (
+          <>
+            <Separator />
+            <div>
+              <h4 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
+                <Users className="h-4 w-4"/>
+                My Co-workers
+                </h4>
+              <div className="space-y-1">
+                {data.coworkers.map((member) => (
+                  <UserListItem key={member.uid} user={member} />
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

@@ -1,0 +1,243 @@
+'use client';
+
+import { createTaskAction, toggleTaskCompletionAction } from '@/app/(app)/dashboard/actions';
+import { useAuth } from '@/components/auth-provider';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { getDashboardData } from '@/lib/data';
+import { AppUser, Task } from '@/types';
+import { format } from 'date-fns';
+import { CheckCircle2, Circle, ListTodo, LoaderCircle, Plus, User, FilePenLine } from 'lucide-react';
+import { useEffect, useState, useOptimistic } from 'react';
+
+function TaskItem({ task, onToggle }: { task: Task; onToggle: (id: string, status: boolean) => void }) {
+  return (
+    <div className="flex items-start gap-3 py-3">
+      <Checkbox
+        id={`task-${task.id}`}
+        checked={task.completed}
+        onCheckedChange={() => onToggle(task.id, task.completed)}
+        className="mt-1"
+      />
+      <div className="grid gap-0.5">
+        <label htmlFor={`task-${task.id}`} className={`font-medium ${task.completed ? 'line-through text-muted-foreground' : ''}`}>
+          {task.title}
+        </label>
+        <p className="text-sm text-muted-foreground">{task.description}</p>
+        {task.dueDate && (
+          <p className="text-xs text-muted-foreground">
+            Due: {format(task.dueDate.toDate(), 'PPP')}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TaskList({ tasks, onToggle }: { tasks: Task[]; onToggle: (id: string, status: boolean) => void }) {
+  if (tasks.length === 0) {
+    return <p className="text-sm text-muted-foreground text-center py-8">No tasks here. All clear!</p>;
+  }
+  return (
+    <div className="space-y-2">
+      {tasks.map((task, index) => (
+        <>
+          <TaskItem key={task.id} task={task} onToggle={onToggle} />
+          {index < tasks.length - 1 && <Separator />}
+        </>
+      ))}
+    </div>
+  );
+}
+
+function CreateTaskDialog({ open, setOpen, onTaskCreate, teamMembers }: { open: boolean; setOpen: (open: boolean) => void; onTaskCreate: () => void; teamMembers?: AppUser[] }) {
+  const { appUser } = useAuth();
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [assignedTo, setAssignedTo] = useState('');
+  const [isPersonal, setIsPersonal] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleCreate = async () => {
+    if (!title) {
+      toast({ variant: 'destructive', title: 'Title is required' });
+      return;
+    }
+    if (!isPersonal && !assignedTo) {
+      toast({ variant: 'destructive', title: 'Please assign the task to a team member.' });
+      return;
+    }
+    
+    setIsLoading(true);
+    const res = await createTaskAction({
+      title,
+      description,
+      assignedTo: isPersonal ? appUser!.uid : assignedTo,
+      assignedBy: appUser!.uid,
+      isPersonal,
+    });
+
+    if (res.success) {
+      toast({ title: 'Task Created' });
+      setTitle('');
+      setDescription('');
+      setAssignedTo('');
+      onTaskCreate();
+      setOpen(false);
+    } else {
+      toast({ variant: 'destructive', title: 'Error', description: res.error });
+    }
+    setIsLoading(false);
+  };
+  
+  useEffect(() => {
+    if(!teamMembers){
+      setIsPersonal(true);
+    } else {
+      setIsPersonal(false);
+    }
+  }, [teamMembers]);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Create a new task</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="title">Title</Label>
+            <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Finalize Q3 report" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add more details..." />
+          </div>
+          {teamMembers && (
+            <div className="flex items-center space-x-2">
+                <Checkbox id="personal-task" checked={isPersonal} onCheckedChange={(checked) => setIsPersonal(!!checked)} />
+                <Label htmlFor="personal-task">This is a personal task for myself</Label>
+            </div>
+          )}
+          {teamMembers && !isPersonal && (
+            <div className="space-y-2">
+              <Label htmlFor="assign-to">Assign to</Label>
+              <Select value={assignedTo} onValueChange={setAssignedTo}>
+                <SelectTrigger id="assign-to">
+                  <SelectValue placeholder="Select a team member" />
+                </SelectTrigger>
+                <SelectContent>
+                  {teamMembers.map(member => <SelectItem key={member.uid} value={member.uid}>{member.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button onClick={handleCreate} disabled={isLoading}>
+            {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />} Create Task
+          </Button>
+        </DialogFooter>
+      </Dialog>
+    </Dialog>
+  );
+}
+
+export function TasksView({ userId }: { userId: string, teamMembers?: AppUser[] }) {
+  const [data, setData] = useState<{ assignedTasks: Task[]; personalTasks: Task[]; team: AppUser[] } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+
+  const [optimisticTasks, setOptimisticTasks] = useOptimistic(
+    data,
+    (state, { taskId, completed }: { taskId: string, completed: boolean }) => {
+      if (!state) return state;
+      return {
+        ...state,
+        assignedTasks: state.assignedTasks.map(t => t.id === taskId ? { ...t, completed } : t),
+        personalTasks: state.personalTasks.map(t => t.id === taskId ? { ...t, completed } : t),
+      };
+    }
+  );
+
+  const { isManager } = useAuth();
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const { assignedTasks, personalTasks, team } = await getDashboardData(userId);
+      setData({ assignedTasks, personalTasks, team });
+    } catch (error) {
+      console.error("Failed to fetch tasks data", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [userId]);
+  
+  const handleToggleTask = async (taskId: string, currentStatus: boolean) => {
+    setOptimisticTasks({ taskId, completed: !currentStatus });
+    await toggleTaskCompletionAction(taskId, currentStatus);
+  };
+  
+  if (loading) {
+    return <Card><CardContent><Skeleton className="h-64 w-full" /></CardContent></Card>;
+  }
+
+  const openTasks = optimisticTasks?.assignedTasks.filter(t => !t.completed) ?? [];
+  const completedTasks = optimisticTasks?.assignedTasks.filter(t => t.completed) ?? [];
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div className="flex items-center gap-2">
+            <ListTodo className="h-6 w-6 text-primary" />
+            <div>
+                <CardTitle>My Tasks</CardTitle>
+                <CardDescription>All your assigned and personal tasks.</CardDescription>
+            </div>
+        </div>
+        <DialogTrigger asChild>
+          <Button onClick={() => setCreateDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" /> New Task
+          </Button>
+        </DialogTrigger>
+      </CardHeader>
+      <CardContent>
+        <Tabs defaultValue="assigned">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="assigned"><FilePenLine className="mr-2 h-4 w-4" /> Assigned Tasks</TabsTrigger>
+            <TabsTrigger value="personal"><User className="mr-2 h-4 w-4" /> Personal Tasks</TabsTrigger>
+          </TabsList>
+          <TabsContent value="assigned" className="mt-4">
+            <TaskList tasks={optimisticTasks?.assignedTasks ?? []} onToggle={handleToggleTask} />
+          </TabsContent>
+          <TabsContent value="personal" className="mt-4">
+            <TaskList tasks={optimisticTasks?.personalTasks ?? []} onToggle={handleToggleTask} />
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+      <CreateTaskDialog 
+        open={isCreateDialogOpen} 
+        setOpen={setCreateDialogOpen} 
+        onTaskCreate={fetchData} 
+        teamMembers={isManager ? data?.team : undefined}
+        />
+    </Card>
+  );
+}
