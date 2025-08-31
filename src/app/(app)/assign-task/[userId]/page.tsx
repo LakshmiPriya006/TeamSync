@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -17,7 +18,6 @@ import { useAuth } from '@/components/auth-provider';
 import { ArrowLeft, Briefcase, CheckCircle2, Circle, ListTodo, LoaderCircle, Mail, UserPlus } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { Separator } from '@/components/ui/separator';
 
 function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';

@@ -109,15 +109,15 @@ export async function getDashboardData(userId: string) {
   if (!user) {
     throw new Error('User not found');
   }
+  
+  const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true));
+  const personalTasksSnapshot = await getDocs(personalTasksQuery);
+  const personalTasks = personalTasksSnapshot.docs
+    .map(doc => ({ id: doc.id, ...doc.data() } as Task))
+    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
 
   // Handle admin case separately
   if (user.role === 'admin') {
-    const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true));
-    const personalTasksSnapshot = await getDocs(personalTasksQuery);
-    const personalTasks = personalTasksSnapshot.docs
-      .map(doc => ({ id: doc.id, ...doc.data() } as Task))
-      .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
-    
     return {
       user,
       manager: null,
@@ -155,12 +155,6 @@ export async function getDashboardData(userId: string) {
   const assignedTasks = assignedTasksSnapshot.docs
     .map(doc => ({ id: doc.id, ...doc.data() } as Task))
     .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
-    
-  const personalTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), where('isPersonal', '==', true));
-  const personalTasksSnapshot = await getDocs(personalTasksQuery);
-  const personalTasks = personalTasksSnapshot.docs
-    .map(doc => ({ id: doc.id, ...doc.data() } as Task))
-    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
 
   return { user, manager, team, coworkers, assignedTasks, personalTasks };
 }
@@ -169,17 +163,17 @@ export async function getAssignedTasksForUser(userId: string): Promise<Serializa
     const q = query(
         collection(db, 'tasks'),
         where('assignedTo', '==', userId),
-        where('isPersonal', '==', false)
+        where('isPersonal', '==', false),
+        orderBy('createdAt', 'desc')
     );
     const querySnapshot = await getDocs(q);
-    const tasks = querySnapshot.docs
-        .map(doc => ({ id: doc.id, ...doc.data() } as Task))
-        .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+    const tasks = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
     
+    // Convert Timestamps to strings
     return tasks.map(task => ({
       ...task,
       createdAt: task.createdAt.toDate().toISOString(),
-      dueDate: task.dueDate?.toDate().toISOString(),
+      dueDate: task.dueDate?.toDate().toISOString() || undefined,
     }));
 }
 
