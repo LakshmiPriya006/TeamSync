@@ -29,6 +29,7 @@ function TaskItem({ task, onToggle }: { task: SerializableTask; onToggle: (id: s
         checked={task.completed}
         onCheckedChange={() => onToggle(task.id, task.completed)}
         className="mt-1"
+        disabled={task.completed}
       />
       <div className="grid gap-0.5">
         <label htmlFor={`task-${task.id}`} className={`font-medium ${task.completed ? 'line-through text-muted-foreground' : ''}`}>
@@ -181,7 +182,7 @@ export function TasksView({ userId }: { userId: string }) {
 
   const fetchData = async () => {
     try {
-      setLoading(true);
+      // No need to set loading to true here on refetch, causes flicker
       const { assignedTasks, personalTasks, team } = await getDashboardData(userId);
       setData({ assignedTasks, personalTasks, team });
     } catch (error) {
@@ -192,11 +193,14 @@ export function TasksView({ userId }: { userId: string }) {
   };
 
   useEffect(() => {
+    setLoading(true);
     fetchData();
   }, [userId]);
   
   const handleToggleTask = async (taskId: string, currentStatus: boolean) => {
-    const newStatus = !currentStatus;
+    if (currentStatus) return; // Do nothing if already completed
+
+    const newStatus = true;
     startTransition(() => {
       setOptimisticTasks({ taskId, completed: newStatus });
     });
@@ -293,9 +297,3 @@ export function TasksView({ userId }: { userId: string }) {
     </Card>
   );
 }
-
-    
-
-    
-
-    
