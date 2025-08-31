@@ -1,6 +1,14 @@
+
 import type { Timestamp } from 'firebase/firestore';
 
-export type UserRole = 'admin' | 'manager' | 'member';
+export type UserRole =
+  | 'admin'
+  | 'manager'
+  | 'associate'
+  | 'sr-associate'
+  | 'executive'
+  | 'specialist'
+  | 'hr';
 
 export type UserStatus = 'pending' | 'active' | 'inactive';
 

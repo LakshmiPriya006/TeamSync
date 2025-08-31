@@ -20,7 +20,7 @@ export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('member');
+  const [role, setRole] = useState<UserRole>('associate');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -92,8 +92,12 @@ export default function SignupPage() {
                     <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="member">Member</SelectItem>
+                    <SelectItem value="associate">Associate</SelectItem>
+                    <SelectItem value="sr-associate">Sr. Associate</SelectItem>
+                    <SelectItem value="executive">Executive</SelectItem>
+                    <SelectItem value="specialist">Specialist</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
+                    <SelectItem value="hr">HR</SelectItem>
                 </SelectContent>
             </Select>
           </div>
