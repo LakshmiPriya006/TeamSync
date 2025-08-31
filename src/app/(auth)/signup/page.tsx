@@ -13,13 +13,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { LoaderCircle } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { UserRole } from '@/types';
 
 export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [skills, setSkills] = useState('');
+  const [role, setRole] = useState<UserRole>('member');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -39,16 +40,14 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      const skillsArray = skills.split(',').map(skill => skill.trim()).filter(Boolean);
-
       // Create user document in Firestore with 'pending' status
       await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         name,
         email: user.email,
-        role: 'member', // Default role
+        role: role,
         status: 'pending',
-        skills: skillsArray,
+        skills: [],
         photoURL: user.photoURL,
         managerId: null,
       });
@@ -87,15 +86,16 @@ export default function SignupPage() {
             <Input id="email" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} />
           </div>
            <div className="grid gap-2">
-            <Label htmlFor="skills">Skills</Label>
-            <Textarea
-              id="skills"
-              placeholder="e.g., React, Node.js, Project Management"
-              value={skills}
-              onChange={(e) => setSkills(e.target.value)}
-              disabled={isLoading}
-            />
-            <p className="text-xs text-muted-foreground">Enter your skills, separated by commas.</p>
+            <Label htmlFor="role">Role</Label>
+            <Select value={role} onValueChange={(value) => setRole(value as UserRole)} disabled={isLoading}>
+                <SelectTrigger id="role">
+                    <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="member">Member</SelectItem>
+                    <SelectItem value="manager">Manager</SelectItem>
+                </SelectContent>
+            </Select>
           </div>
           <div className="grid gap-2">
             <Label htmlFor="password">Password</Label>
