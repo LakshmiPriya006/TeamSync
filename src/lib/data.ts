@@ -163,9 +163,11 @@ export async function getDashboardData(userId: string): Promise<{
   }
 
   // Fetch all tasks for the user, then filter client-side
-  const allTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId), orderBy('createdAt', 'desc'));
+  const allTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId));
   const allTasksSnapshot = await getDocs(allTasksQuery);
-  const allTasks = allTasksSnapshot.docs.map(doc => serializeTask({ id: doc.id, ...doc.data() } as Task));
+  const allTasks = allTasksSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task))
+    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
+    .map(serializeTask);
   
   const assignedTasks = allTasks.filter(task => !task.isPersonal);
   const personalTasks = allTasks.filter(task => task.isPersonal);
