@@ -4,7 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { AnalyticsData as IAnalyticsData } from '@/lib/data';
-import { CheckCircle2, ListTodo, LoaderCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, ListTodo, Timer, AlertTriangle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export type AnalyticsData = IAnalyticsData;
@@ -44,7 +44,7 @@ export function UserAnalytics({ data }: { data: AnalyticsData }) {
              <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">In Progress</CardTitle>
-                    <LoaderCircle className="h-4 w-4 text-blue-500" />
+                    <Timer className="h-4 w-4 text-blue-500" />
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold">{data.inProgress}</div>
