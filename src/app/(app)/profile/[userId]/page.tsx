@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getUserAction, updateUserAction } from './actions';
-import { Calendar, Contact, Info, LoaderCircle, Pencil, Upload, UserCog } from 'lucide-react';
+import { Calendar, Contact, Info, LoaderCircle, Mail, Pencil, Upload, UserCog } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { format } from 'date-fns';
 
@@ -67,7 +67,7 @@ function PhotoUploadCard({
                 </Avatar>
                 <div className="space-y-1">
                     <h3 className="text-2xl font-bold">{user.name}</h3>
-                    <p className="text-sm text-muted-foreground">Employee ID: {user.uid}</p>
+                     <p className="text-sm text-muted-foreground capitalize">{user.role}</p>
                 </div>
                  <input
                     type="file"
@@ -220,12 +220,12 @@ export default function ProfilePage() {
                             </CardHeader>
                             <CardContent className="space-y-4 text-sm">
                                 <div className="flex justify-between items-center">
-                                    <span className="text-muted-foreground">Joined Date</span>
-                                    <span className="font-medium">{user.joinedAt ? format(new Date(user.joinedAt), 'PPP') : 'N/A'}</span>
+                                    <span className="text-muted-foreground">Employee ID</span>
+                                    <span className="font-mono text-xs p-1 bg-muted rounded-md">{user.uid}</span>
                                 </div>
                                 <div className="flex justify-between items-center">
-                                    <span className="text-muted-foreground">Email</span>
-                                    <span className="font-medium truncate">{user.email}</span>
+                                    <span className="text-muted-foreground">Joined Date</span>
+                                    <span className="font-medium">{user.joinedAt ? format(new Date(user.joinedAt), 'PPP') : 'N/A'}</span>
                                 </div>
                                 {user.managerName && (
                                     <div className="flex justify-between items-center">
@@ -274,6 +274,13 @@ export default function ProfilePage() {
                                             control={control}
                                             render={({ field }) => <Input id="phone" {...field} placeholder="e.g., +1 234 567 890" disabled={isFormDisabled} />}
                                         />
+                                    </div>
+                                </div>
+                                 <div className="space-y-2">
+                                    <Label htmlFor="email">Email Address</Label>
+                                    <div className="flex items-center gap-2">
+                                         <Mail className="h-4 w-4 text-muted-foreground" />
+                                        <Input id="email" value={user.email ?? ''} disabled />
                                     </div>
                                 </div>
                                 <div className="grid sm:grid-cols-2 gap-6">
