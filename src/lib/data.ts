@@ -199,3 +199,27 @@ export async function toggleTaskCompletion(taskId: string, completed: boolean) {
   const taskRef = doc(db, 'tasks', taskId);
   await updateDoc(taskRef, { completed });
 }
+
+export type UserNode = AppUser & { children: UserNode[] };
+
+export async function getOrganizationHierarchy(): Promise<UserNode[]> {
+  const users = await getActiveUsers();
+  const usersMap = new Map<string, UserNode>(
+    users.map(user => ({ ...user, children: [] })).map(node => [node.uid, node])
+  );
+  
+  const roots: UserNode[] = [];
+
+  usersMap.forEach(node => {
+    if (node.managerId && usersMap.has(node.managerId)) {
+      const manager = usersMap.get(node.managerId);
+      if (manager) {
+        manager.children.push(node);
+      }
+    } else {
+      roots.push(node);
+    }
+  });
+
+  return roots.sort((a,b) => roleRanks[b.role] - roleRanks[a.role]);
+}

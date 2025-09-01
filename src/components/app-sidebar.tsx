@@ -19,6 +19,7 @@ import {
   LogOut,
   ShieldCheck,
   User,
+  Sitemap,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -54,7 +55,7 @@ export function AppSidebar() {
         {isAdmin && (
             <SidebarMenuItem>
                 <Link href="/admin" passHref>
-                    <SidebarMenuButton isActive={pathname.startsWith('/admin')} tooltip="Admin Dashboard">
+                    <SidebarMenuButton isActive={pathname.startsWith('/admin') && !pathname.startsWith('/admin/organization')} tooltip="Admin Dashboard">
                     <ShieldCheck />
                     <span>Admin</span>
                     </SidebarMenuButton>
@@ -69,6 +70,16 @@ export function AppSidebar() {
             </SidebarMenuButton>
             </Link>
         </SidebarMenuItem>
+        {isAdmin && (
+            <SidebarMenuItem>
+                <Link href="/admin/organization" passHref>
+                    <SidebarMenuButton isActive={pathname.startsWith('/admin/organization')} tooltip="Organization Chart">
+                    <Sitemap />
+                    <span>Organization</span>
+                    </SidebarMenuButton>
+                </Link>
+            </SidebarMenuItem>
+        )}
       </SidebarMenu>
       <SidebarFooter className="p-4 border-t">
         <div className="flex items-center gap-3 mb-4">
