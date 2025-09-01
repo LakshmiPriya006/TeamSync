@@ -218,17 +218,17 @@ export default function ProfilePage() {
                                     <span>Employment Info</span>
                                 </CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-4 text-sm">
-                                <div className="flex justify-between items-center">
+                            <CardContent className="grid gap-4 text-sm">
+                                <div className="grid gap-1.5">
                                     <span className="text-muted-foreground">Employee ID</span>
-                                    <span className="font-mono text-xs p-1 bg-muted rounded-md">{user.uid}</span>
+                                    <span className="font-mono text-xs p-1 bg-muted rounded-md w-fit">{user.uid}</span>
                                 </div>
-                                <div className="flex justify-between items-center">
+                                <div className="grid gap-1.5">
                                     <span className="text-muted-foreground">Joined Date</span>
                                     <span className="font-medium">{user.joinedAt ? format(new Date(user.joinedAt), 'PPP') : 'N/A'}</span>
                                 </div>
                                 {user.managerName && (
-                                    <div className="flex justify-between items-center">
+                                    <div className="grid gap-1.5">
                                         <span className="text-muted-foreground">Manager</span>
                                         <span className="font-medium">{user.managerName}</span>
                                     </div>
