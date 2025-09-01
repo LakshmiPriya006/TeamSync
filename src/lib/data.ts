@@ -68,7 +68,8 @@ export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUs
 
 
 export async function getUser(uid: string): Promise<AppUser | null> {
-  // Special case for admin user that doesn't exist in Firestore
+  // This is a static admin user that does not exist in Firestore.
+  // It's used for demonstration purposes.
   if (uid === '14joKMtKyQVzOmNyOLHzjSSHAO72') {
       return {
           uid: '14joKMtKyQVzOmNyOLHzjSSHAO72',
@@ -125,6 +126,19 @@ export async function getDashboardData(userId: string): Promise<{
     throw new Error('User not found');
   }
 
+  // Admin user should not have a team view, just personal tasks.
+  if (user.role === 'admin') {
+    const allTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId));
+    const allTasksSnapshot = await getDocs(allTasksQuery);
+    const personalTasks = allTasksSnapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() } as Task))
+        .filter(task => task.isPersonal)
+        .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
+        .map(serializeTask);
+
+    return { user, manager: null, team: [], coworkers: [], assignedTasks: [], personalTasks };
+  }
+  
   let manager: AppUser | null = null;
   if (user.managerId) {
     manager = await getUser(user.managerId);
@@ -147,15 +161,14 @@ export async function getDashboardData(userId: string): Promise<{
       .filter(coworker => coworker.uid !== userId);
   }
 
-  // Fetch all tasks for the user, then filter client-side
+  // Fetch all tasks for the user, then filter and sort in code to avoid composite indexes.
   const allTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId));
   const allTasksSnapshot = await getDocs(allTasksQuery);
   const allTasks = allTasksSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task))
-    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
-    .map(serializeTask);
+    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
   
-  const assignedTasks = allTasks.filter(task => !task.isPersonal);
-  const personalTasks = allTasks.filter(task => task.isPersonal);
+  const assignedTasks = allTasks.filter(task => !task.isPersonal).map(serializeTask);
+  const personalTasks = allTasks.filter(task => task.isPersonal).map(serializeTask);
 
   return { user, manager, team, coworkers, assignedTasks, personalTasks };
 }
@@ -168,7 +181,7 @@ export async function getAssignedTasksForUser(userId: string): Promise<Serializa
     const querySnapshot = await getDocs(q);
     const tasks = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
     
-    // Filter out personal tasks and sort in code
+    // Filter out personal tasks and sort in code to avoid composite indexes
     return tasks
         .filter(task => !task.isPersonal)
         .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
