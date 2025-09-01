@@ -19,7 +19,7 @@ import {
   LogOut,
   ShieldCheck,
   User,
-  Sitemap,
+  GitMerge,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -74,7 +74,7 @@ export function AppSidebar() {
             <SidebarMenuItem>
                 <Link href="/admin/organization" passHref>
                     <SidebarMenuButton isActive={pathname.startsWith('/admin/organization')} tooltip="Organization Chart">
-                    <Sitemap />
+                    <GitMerge />
                     <span>Organization</span>
                     </SidebarMenuButton>
                 </Link>
