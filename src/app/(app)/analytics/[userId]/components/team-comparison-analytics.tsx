@@ -84,7 +84,9 @@ export function TeamComparisonAnalytics({ data }: { data: TeamAnalyticsData[] })
   const pieChartData = data.map(member => ({
       name: member.name,
       value: member.completed
-  })).filter(d => d.value > 0);
+  }));
+  
+  const hasCompletedTasks = pieChartData.some(d => d.value > 0);
 
 
   return (
@@ -94,24 +96,30 @@ export function TeamComparisonAnalytics({ data }: { data: TeamAnalyticsData[] })
              <p className="text-sm text-muted-foreground mb-4">Total tasks completed by each team member.</p>
             <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                    <Pie
-                        activeIndex={activeIndex}
-                        activeShape={renderActiveShape}
-                        data={pieChartData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={60}
-                        outerRadius={80}
-                        fill="hsl(var(--primary))"
-                        dataKey="value"
-                        onMouseEnter={onPieEnter}
-                    >
-                         {pieChartData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                    </Pie>
-                </PieChart>
+                {hasCompletedTasks ? (
+                    <PieChart>
+                        <Pie
+                            activeIndex={activeIndex}
+                            activeShape={renderActiveShape}
+                            data={pieChartData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={60}
+                            outerRadius={80}
+                            fill="hsl(var(--primary))"
+                            dataKey="value"
+                            onMouseEnter={onPieEnter}
+                        >
+                            {pieChartData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                            ))}
+                        </Pie>
+                    </PieChart>
+                ) : (
+                    <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+                        No completed tasks to display.
+                    </div>
+                )}
                 </ResponsiveContainer>
             </div>
        </div>
