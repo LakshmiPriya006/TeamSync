@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { OrgChart } from './components/org-chart';
 import { GitMerge } from 'lucide-react';
 
-export default async function OrganizationPage() {
+export default async function AdminOrganizationPage() {
   const hierarchy = await getOrganizationHierarchy();
 
   return (
@@ -12,8 +12,8 @@ export default async function OrganizationPage() {
       <div className="flex items-center gap-4">
         <GitMerge className="h-8 w-8 text-primary" />
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Organization Chart</h1>
-          <p className="text-muted-foreground">Visualize the company's reporting structure.</p>
+          <h1 className="text-3xl font-bold tracking-tight">Company Organization Chart</h1>
+          <p className="text-muted-foreground">Visualize the entire company's reporting structure.</p>
         </div>
       </div>
       
@@ -21,7 +21,7 @@ export default async function OrganizationPage() {
         <CardHeader>
           <CardTitle>Company Hierarchy</CardTitle>
           <CardDescription>
-            This chart displays the organizational structure, starting from the top-level members.
+            This chart displays the full organizational structure, starting from the top-level members.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6">

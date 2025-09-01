@@ -297,3 +297,77 @@ export async function getTeamForManager(managerId: string): Promise<AppUser[]> {
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => doc.data() as AppUser);
 }
+
+
+async function getAllUsersMap(): Promise<Map<string, AppUser>> {
+    const q = query(collection(db, 'users'), where('status', '==', 'active'));
+    const snapshot = await getDocs(q);
+    const map = new Map<string, AppUser>();
+    snapshot.forEach(doc => {
+        map.set(doc.id, doc.data() as AppUser);
+    });
+    return map;
+}
+
+export async function getOrganizationBranchForUser(userId: string): Promise<UserNode[]> {
+    const usersMap = await getAllUsersMap();
+    const user = usersMap.get(userId);
+
+    if (!user) {
+        return [];
+    }
+
+    const reportingChain: UserNode[] = [];
+    let currentUser: AppUser | undefined = user;
+    
+    // 1. Traverse up to find the reporting chain
+    while (currentUser) {
+        reportingChain.unshift({ ...serializeUser(currentUser), children: [] });
+        currentUser = currentUser.managerId ? usersMap.get(currentUser.managerId) : undefined;
+    }
+
+    if (reportingChain.length === 0) return [];
+    
+    const usersInBranch = new Map<string, UserNode>();
+
+    // 2. Add reporting chain to the branch map
+    reportingChain.forEach(u => usersInBranch.set(u.uid, { ...u, children: [] }));
+
+    // 3. Find coworkers for the original user
+    if (user.managerId) {
+        usersMap.forEach(potentialCoworker => {
+            if (potentialCoworker.managerId === user.managerId && potentialCoworker.uid !== userId) {
+                 if (!usersInBranch.has(potentialCoworker.uid)) {
+                    usersInBranch.set(potentialCoworker.uid, { ...serializeUser(potentialCoworker), children: [] });
+                }
+            }
+        });
+    }
+
+    // 4. Find direct reports for everyone in the reporting chain (except the user themselves if they have no team)
+    usersInBranch.forEach(branchUser => {
+         // Only add direct reports of managers in the direct chain
+        if(reportingChain.some(chainUser => chainUser.uid === branchUser.uid)) {
+            usersMap.forEach(potentialReport => {
+                if (potentialReport.managerId === branchUser.uid) {
+                    if (!usersInBranch.has(potentialReport.uid)) {
+                        usersInBranch.set(potentialReport.uid, { ...serializeUser(potentialReport), children: [] });
+                    }
+                }
+            });
+        }
+    });
+
+    // 5. Reconstruct the tree from the branch user map
+    const branchRoot: UserNode[] = [];
+    usersInBranch.forEach(node => {
+        if (node.managerId && usersInBranch.has(node.managerId)) {
+            const manager = usersInBranch.get(node.managerId);
+            manager?.children.push(node);
+        } else {
+            branchRoot.push(node);
+        }
+    });
+    
+    return branchRoot;
+}

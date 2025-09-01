@@ -26,7 +26,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export function AppSidebar() {
-  const { appUser, isAdmin } = useAuth();
+  const { appUser, isAdmin, isManager } = useAuth();
   const pathname = usePathname();
 
   const getInitials = (name: string) => {
@@ -87,17 +87,23 @@ export function AppSidebar() {
                 </SidebarMenuButton>
             </Link>
         </SidebarMenuItem>
+         <SidebarMenuItem>
+            <Link href="/organization" passHref>
+                <SidebarMenuButton isActive={pathname.startsWith('/organization')} tooltip="My Organization">
+                <GitMerge />
+                <span>My Organization</span>
+                </SidebarMenuButton>
+            </Link>
+        </SidebarMenuItem>
         {isAdmin && (
-          <>
             <SidebarMenuItem>
                 <Link href="/admin/organization" passHref>
-                    <SidebarMenuButton isActive={pathname.startsWith('/admin/organization')} tooltip="Organization Chart">
+                    <SidebarMenuButton isActive={pathname.startsWith('/admin/organization')} tooltip="Company Chart">
                     <GitMerge />
-                    <span>Organization</span>
+                    <span>Company Chart</span>
                     </SidebarMenuButton>
                 </Link>
             </SidebarMenuItem>
-          </>
         )}
       </SidebarMenu>
       <SidebarFooter className="p-4 border-t">
