@@ -13,7 +13,7 @@ function OrgChartNode({ node }: { node: UserNode }) {
     return (
         <div className="flex flex-col items-center">
             {/* User Card */}
-            <Card className="min-w-48 shrink-0 z-10 bg-card">
+            <Card className="min-w-56 shrink-0 z-10 bg-card">
                 <CardContent className="p-3 flex items-center gap-3">
                     <Avatar className="h-12 w-12">
                         <AvatarImage src={node.photoURL ?? ''} />
