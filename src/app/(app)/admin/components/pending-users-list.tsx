@@ -140,7 +140,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[250px]">User</TableHead>
+              <TableHead className="min-w-[300px]">User</TableHead>
               <TableHead className="min-w-[250px]">Email</TableHead>
               <TableHead>Role</TableHead>
               <TableHead className="text-right">Actions</TableHead>
