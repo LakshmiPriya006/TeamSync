@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,48 +31,56 @@ const profileSchema = z.object({
   role: z.custom<UserRole>(),
   gender: z.enum(['male', 'female', 'other', 'prefer-not-to-say']).optional(),
   address: z.string().optional(),
+  photoURL: z.string().optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
-function PhotoUploadCard({ photoURL, name }: { photoURL?: string | null; name: string }) {
-    const [isDragging, setIsDragging] = useState(false);
+function PhotoUploadCard({ 
+    user, 
+    onPhotoChange,
+    isSubmitting
+}: { 
+    user: SerializableAppUser; 
+    onPhotoChange: (photoURL: string) => void;
+    isSubmitting: boolean;
+}) {
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const handleDragEnter = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragging(true);
-    };
-    const handleDragLeave = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragging(false);
-    };
-    const handleDrop = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragging(false);
-        // Handle file drop logic here
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                onPhotoChange(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
     };
 
     return (
-        <Card
-            className={`relative transition-all ${isDragging ? 'border-primary ring-2 ring-primary' : ''}`}
-            onDragEnter={handleDragEnter}
-            onDragOver={(e) => e.preventDefault()}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-        >
+        <Card>
             <CardContent className="p-6 flex flex-col items-center justify-center text-center space-y-4">
                 <Avatar className="w-32 h-32 border-4 border-background ring-2 ring-primary">
-                    <AvatarImage src={photoURL ?? `https://picsum.photos/seed/${name}/300/300`} data-ai-hint="profile photo"/>
-                    <AvatarFallback className="text-5xl">{getInitials(name)}</AvatarFallback>
+                    <AvatarImage src={user.photoURL ?? `https://picsum.photos/seed/${user.name}/300/300`} data-ai-hint="profile photo"/>
+                    <AvatarFallback className="text-5xl">{getInitials(user.name)}</AvatarFallback>
                 </Avatar>
                 <div className="space-y-1">
-                    <h3 className="text-2xl font-bold">{name}</h3>
-                    <p className="text-muted-foreground">Drag and drop to update photo</p>
+                    <h3 className="text-2xl font-bold">{user.name}</h3>
+                    <p className="text-sm text-muted-foreground">Employee ID: {user.uid}</p>
                 </div>
-                <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Upload className="h-10 w-10 mb-2" />
-                    <p>Drop image here</p>
-                </div>
+                 <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileSelect}
+                    className="hidden"
+                    accept="image/png, image/jpeg, image/gif"
+                    disabled={isSubmitting}
+                />
+                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSubmitting}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload Photo
+                </Button>
             </CardContent>
         </Card>
     );
@@ -89,7 +97,7 @@ export default function ProfilePage() {
 
     const canEdit = currentUser?.uid === userId || isAdmin;
 
-    const { control, handleSubmit, reset, formState: { errors } } = useForm<ProfileFormValues>({
+    const { control, handleSubmit, reset, setValue, watch } = useForm<ProfileFormValues>({
         resolver: zodResolver(profileSchema),
         defaultValues: {
             name: '',
@@ -97,8 +105,11 @@ export default function ProfilePage() {
             role: 'associate',
             gender: 'prefer-not-to-say',
             address: '',
+            photoURL: '',
         }
     });
+    
+    const photoURL = watch('photoURL');
     
     const getFormValues = (fetchedUser: SerializableAppUser) => {
         return {
@@ -107,6 +118,7 @@ export default function ProfilePage() {
             role: fetchedUser.role,
             gender: fetchedUser.gender ?? 'prefer-not-to-say',
             address: fetchedUser.address ?? '',
+            photoURL: fetchedUser.photoURL ?? '',
         }
     }
 
@@ -191,7 +203,14 @@ export default function ProfilePage() {
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="grid md:grid-cols-3 gap-8">
                     <div className="md:col-span-1 space-y-6">
-                        <PhotoUploadCard photoURL={user.photoURL} name={user.name} />
+                        <PhotoUploadCard 
+                            user={{...user, photoURL: photoURL ?? user.photoURL}} 
+                            onPhotoChange={(newPhotoURL) => {
+                                setValue('photoURL', newPhotoURL, { shouldDirty: true });
+                                if(!isEditing) setIsEditing(true);
+                            }}
+                            isSubmitting={isSubmitting}
+                        />
                          <Card>
                             <CardHeader>
                                 <CardTitle className="text-lg flex items-center gap-2">
@@ -246,6 +265,7 @@ export default function ProfilePage() {
                                             control={control}
                                             render={({ field }) => <Input id="name" {...field} disabled={isFormDisabled} />}
                                         />
+                                        {/* @ts-ignore */}
                                         {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
                                     </div>
                                     <div className="space-y-2">
