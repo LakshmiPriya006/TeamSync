@@ -4,14 +4,14 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { AppUser } from '@/types';
+import { SerializableAppUser } from '@/types';
 import { Briefcase, Mail } from 'lucide-react';
 
 function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
 }
 
-export function UserProfileCard({ user }: { user: AppUser }) {
+export function UserProfileCard({ user }: { user: SerializableAppUser }) {
   return (
     <Card id={user.uid} className="transition-all hover:shadow-md hover:-translate-y-1 h-full">
       <CardHeader className="items-center text-center">

@@ -16,7 +16,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { AppUser, Task, roleRanks, UserRole, SerializableTask, SerializableAppUser, TaskStatus } from '@/types';
-import { subDays, isBefore, isAfter } from 'date-fns';
+import { subDays, isBefore, isAfter, isToday } from 'date-fns';
 
 function serializeTask(task: Task): SerializableTask {
     return {
@@ -26,13 +26,20 @@ function serializeTask(task: Task): SerializableTask {
     };
 }
 
+function serializeUser(user: AppUser): SerializableAppUser {
+    return {
+        ...user,
+        joinedAt: user.joinedAt?.toDate().toISOString(),
+    }
+}
+
 export async function getPendingUsers(): Promise<AppUser[]> {
   const q = query(collection(db, 'users'), where('status', '==', 'pending'));
   const querySnapshot = await getDocs(q);
   return querySnapshot.docs.map((doc) => doc.data() as AppUser);
 }
 
-export async function getActiveUsers(): Promise<AppUser[]> {
+export async function getActiveUsers(): Promise<SerializableAppUser[]> {
   const q_users = query(collection(db, 'users'), where('status', '==', 'active'));
   const querySnapshot = await getDocs(q_users);
   const users = querySnapshot.docs.map((doc) => doc.data() as AppUser);
@@ -46,7 +53,9 @@ export async function getActiveUsers(): Promise<AppUser[]> {
   }));
 
   // Sort by name client-side to avoid needing a composite index
-  return usersWithManagers.sort((a, b) => a.name.localeCompare(b.name));
+  return usersWithManagers
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(serializeUser);
 }
 
 
@@ -209,7 +218,7 @@ export async function updateTaskStatus(taskId: string, status: TaskStatus) {
   await updateDoc(taskRef, { status });
 }
 
-export type UserNode = AppUser & { children: UserNode[] };
+export type UserNode = SerializableAppUser & { children: UserNode[] };
 
 export async function getOrganizationHierarchy(): Promise<UserNode[]> {
   const users = await getActiveUsers();
@@ -275,7 +284,7 @@ export async function getAnalyticsData(userId: string, days: number): Promise<An
     }
 
     // Check for overdue
-    if (task.dueDate && isBefore(task.dueDate.toDate(), new Date()) && task.status !== 'completed') {
+    if (task.dueDate && isBefore(task.dueDate.toDate(), new Date()) && !isToday(task.dueDate.toDate()) && task.status !== 'completed') {
       analytics.overdue++;
     }
   });
