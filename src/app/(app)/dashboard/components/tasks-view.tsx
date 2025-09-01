@@ -52,7 +52,7 @@ function TaskItem({ task, onStatusChange }: { task: SerializableTask; onStatusCh
         </label>
         <p className="text-sm text-muted-foreground">{task.description}</p>
         {task.dueDate && (
-          <p className={cn("text-xs flex items-center gap-1", isLocked ? "text-destructive" : "text-muted-foreground")}>
+          <p className={cn("text-xs flex items-center gap-1 mt-1", isLocked ? "text-destructive" : "text-muted-foreground")}>
             {isLocked && <AlertCircle className="h-3 w-3" />}
             Due: {format(new Date(task.dueDate), 'PPP')}
           </p>
