@@ -40,7 +40,7 @@ function OrgChartNode({ node }: { node: UserNode }) {
                                 top: 'calc(100% + 2rem)',
                                 left: '50%',
                                 height: '1px',
-                                width: `calc(${(node.children.length - 1)} * 14rem + ${(node.children.length - 1)} * 2rem)`,
+                                width: `calc(${Math.max(0, node.children.length - 1)} * 14rem + ${Math.max(0, node.children.length - 1)} * 2rem)`,
                                 transform: 'translateX(-50%)'
                             }}
                         />

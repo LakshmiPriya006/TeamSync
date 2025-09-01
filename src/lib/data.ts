@@ -126,16 +126,17 @@ export async function getDashboardData(userId: string): Promise<{
     throw new Error('User not found');
   }
 
+  // Fetch all tasks assigned to the user
+  const allTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId));
+  const allTasksSnapshot = await getDocs(allTasksQuery);
+  const allTasks = allTasksSnapshot.docs
+    .map(doc => ({ id: doc.id, ...doc.data() } as Task))
+    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+
+  const personalTasks = allTasks.filter(task => task.isPersonal).map(serializeTask);
+  
   // Admin user should not have a team view, just personal tasks.
   if (user.role === 'admin') {
-    const allTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId));
-    const allTasksSnapshot = await getDocs(allTasksQuery);
-    const personalTasks = allTasksSnapshot.docs
-        .map(doc => ({ id: doc.id, ...doc.data() } as Task))
-        .filter(task => task.isPersonal)
-        .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
-        .map(serializeTask);
-
     return { user, manager: null, team: [], coworkers: [], assignedTasks: [], personalTasks };
   }
   
@@ -160,15 +161,8 @@ export async function getDashboardData(userId: string): Promise<{
       .map(doc => doc.data() as AppUser)
       .filter(coworker => coworker.uid !== userId);
   }
-
-  // Fetch all tasks for the user, then filter and sort in code to avoid composite indexes.
-  const allTasksQuery = query(collection(db, 'tasks'), where('assignedTo', '==', userId));
-  const allTasksSnapshot = await getDocs(allTasksQuery);
-  const allTasks = allTasksSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task))
-    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
   
   const assignedTasks = allTasks.filter(task => !task.isPersonal).map(serializeTask);
-  const personalTasks = allTasks.filter(task => task.isPersonal).map(serializeTask);
 
   return { user, manager, team, coworkers, assignedTasks, personalTasks };
 }
@@ -204,18 +198,19 @@ export type UserNode = AppUser & { children: UserNode[] };
 
 export async function getOrganizationHierarchy(): Promise<UserNode[]> {
   const users = await getActiveUsers();
-  const usersMap = new Map<string, UserNode>(
-    users.map(user => ({ ...user, children: [] })).map(node => [node.uid, node])
-  );
+  const usersMap = new Map<string, UserNode>();
   
+  // Initialize map with all users as nodes
+  users.forEach(user => {
+    usersMap.set(user.uid, { ...user, children: [] });
+  });
+
   const roots: UserNode[] = [];
 
   usersMap.forEach(node => {
     if (node.managerId && usersMap.has(node.managerId)) {
       const manager = usersMap.get(node.managerId);
-      if (manager) {
-        manager.children.push(node);
-      }
+      manager?.children.push(node);
     } else {
       roots.push(node);
     }
