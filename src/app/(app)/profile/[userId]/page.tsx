@@ -220,7 +220,7 @@ export default function ProfilePage() {
 
                     <div className="md:col-span-2">
                         <Card>
-                            <CardHeader className="flex flex-row items-center justify-between">
+                            <CardHeader className="flex flex-row items-start justify-between">
                                 <div>
                                     <CardTitle className="flex items-center gap-2">
                                         <Info className="h-6 w-6 text-primary"/>
@@ -231,9 +231,9 @@ export default function ProfilePage() {
                                     </CardDescription>
                                 </div>
                                 {canEdit && !isEditing && (
-                                    <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-                                        <Pencil className="mr-2 h-4 w-4" />
-                                        Edit Profile
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => setIsEditing(true)} className="h-8 w-8">
+                                        <Pencil className="h-4 w-4" />
+                                        <span className="sr-only">Edit Profile</span>
                                     </Button>
                                 )}
                             </CardHeader>
@@ -323,6 +323,3 @@ export default function ProfilePage() {
         </div>
     );
 }
-
-
-    
