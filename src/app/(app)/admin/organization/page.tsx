@@ -24,7 +24,7 @@ export default async function OrganizationPage() {
             This chart displays the organizational structure, starting from the top-level members.
           </CardDescription>
         </CardHeader>
-        <CardContent className="overflow-x-auto p-6">
+        <CardContent className="p-6">
             <OrgChart data={hierarchy} />
         </CardContent>
       </Card>
