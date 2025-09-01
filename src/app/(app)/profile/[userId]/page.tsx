@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AppUser, SerializableAppUser, UserRole } from '@/types';
+import { SerializableAppUser, UserRole } from '@/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getUserAction, updateUserAction } from './actions';
-import { Calendar, Contact, Info, LoaderCircle, Upload, UserCog } from 'lucide-react';
+import { Calendar, Contact, Info, LoaderCircle, Pencil, Upload, UserCog } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { format } from 'date-fns';
 
@@ -85,6 +85,7 @@ export default function ProfilePage() {
     const [user, setUser] = useState<SerializableAppUser | null>(null);
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
 
     const canEdit = currentUser?.uid === userId || isAdmin;
 
@@ -98,6 +99,16 @@ export default function ProfilePage() {
             address: '',
         }
     });
+    
+    const getFormValues = (fetchedUser: SerializableAppUser) => {
+        return {
+            name: fetchedUser.name,
+            phone: fetchedUser.phone ?? '',
+            role: fetchedUser.role,
+            gender: fetchedUser.gender ?? 'prefer-not-to-say',
+            address: fetchedUser.address ?? '',
+        }
+    }
 
     const fetchUser = useCallback(async () => {
         if (!userId) return;
@@ -109,13 +120,7 @@ export default function ProfilePage() {
                 return;
             }
             setUser(fetchedUser);
-            reset({
-                name: fetchedUser.name,
-                phone: fetchedUser.phone ?? '',
-                role: fetchedUser.role,
-                gender: fetchedUser.gender ?? 'prefer-not-to-say',
-                address: fetchedUser.address ?? '',
-            });
+            reset(getFormValues(fetchedUser));
         } catch (error) {
             toast({ variant: 'destructive', title: 'Error', description: 'Failed to load profile data.' });
         } finally {
@@ -137,11 +142,19 @@ export default function ProfilePage() {
         if (success) {
             toast({ title: 'Profile Updated', description: 'Your changes have been saved successfully.' });
             await fetchUser(); // Refetch data to show updated name on photo card etc.
+            setIsEditing(false);
         } else {
             toast({ variant: 'destructive', title: 'Update Failed', description: error });
         }
         setIsSubmitting(false);
     };
+
+    const handleCancel = () => {
+        if (user) {
+            reset(getFormValues(user));
+        }
+        setIsEditing(false);
+    }
 
     if (loading) {
         return (
@@ -163,6 +176,8 @@ export default function ProfilePage() {
     if (!user) {
         return <p>User not found.</p>;
     }
+
+    const isFormDisabled = !isEditing || !canEdit;
 
     return (
         <div className="space-y-6">
@@ -205,14 +220,22 @@ export default function ProfilePage() {
 
                     <div className="md:col-span-2">
                         <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <Info className="h-6 w-6 text-primary"/>
-                                    <span>Personal & Role Information</span>
-                                </CardTitle>
-                                <CardDescription>
-                                    {canEdit ? "Update the user's personal and role details below." : "Viewing profile information."}
-                                </CardDescription>
+                            <CardHeader className="flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <Info className="h-6 w-6 text-primary"/>
+                                        <span>Personal & Role Information</span>
+                                    </CardTitle>
+                                    <CardDescription className="mt-1.5">
+                                        {canEdit ? "Update the user's personal and role details below." : "Viewing profile information."}
+                                    </CardDescription>
+                                </div>
+                                {canEdit && !isEditing && (
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+                                        <Pencil className="mr-2 h-4 w-4" />
+                                        Edit Profile
+                                    </Button>
+                                )}
                             </CardHeader>
                             <CardContent className="space-y-6">
                                 <div className="grid sm:grid-cols-2 gap-6">
@@ -221,7 +244,7 @@ export default function ProfilePage() {
                                         <Controller
                                             name="name"
                                             control={control}
-                                            render={({ field }) => <Input id="name" {...field} disabled={!canEdit} />}
+                                            render={({ field }) => <Input id="name" {...field} disabled={isFormDisabled} />}
                                         />
                                         {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
                                     </div>
@@ -230,7 +253,7 @@ export default function ProfilePage() {
                                         <Controller
                                             name="phone"
                                             control={control}
-                                            render={({ field }) => <Input id="phone" {...field} placeholder="e.g., +1 234 567 890" disabled={!canEdit} />}
+                                            render={({ field }) => <Input id="phone" {...field} placeholder="e.g., +1 234 567 890" disabled={isFormDisabled} />}
                                         />
                                     </div>
                                 </div>
@@ -241,7 +264,7 @@ export default function ProfilePage() {
                                             name="role"
                                             control={control}
                                             render={({ field }) => (
-                                                <Select onValueChange={field.onChange} value={field.value} disabled={!canEdit || user.role === 'admin'}>
+                                                <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled || user.role === 'admin'}>
                                                     <SelectTrigger id="role"><SelectValue /></SelectTrigger>
                                                     <SelectContent>
                                                         <SelectItem value="associate">Associate</SelectItem>
@@ -262,7 +285,7 @@ export default function ProfilePage() {
                                             name="gender"
                                             control={control}
                                             render={({ field }) => (
-                                                <Select onValueChange={field.onChange} value={field.value} disabled={!canEdit}>
+                                                <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled}>
                                                     <SelectTrigger id="gender"><SelectValue /></SelectTrigger>
                                                     <SelectContent>
                                                         <SelectItem value="male">Male</SelectItem>
@@ -280,12 +303,13 @@ export default function ProfilePage() {
                                     <Controller
                                         name="address"
                                         control={control}
-                                        render={({ field }) => <Textarea id="address" {...field} placeholder="123 Main St, Anytown, USA" className="min-h-[100px]" disabled={!canEdit} />}
+                                        render={({ field }) => <Textarea id="address" {...field} placeholder="123 Main St, Anytown, USA" className="min-h-[100px]" disabled={isFormDisabled} />}
                                     />
                                 </div>
                             </CardContent>
-                           {canEdit && (
-                             <CardFooter>
+                           {isEditing && canEdit && (
+                             <CardFooter className="justify-end gap-2">
+                                <Button type="button" variant="ghost" onClick={handleCancel} disabled={isSubmitting}>Cancel</Button>
                                 <Button type="submit" disabled={isSubmitting}>
                                     {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
                                     Save Changes
@@ -299,3 +323,6 @@ export default function ProfilePage() {
         </div>
     );
 }
+
+
+    
