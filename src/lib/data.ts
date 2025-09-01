@@ -69,7 +69,7 @@ export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUs
   
   // Sort by rank ascending, then by team size ascending
   return managerWithTeamSize.sort((a, b) => {
-    const rankDiff = roleRanks[a.role] - rankDiff;
+    const rankDiff = roleRanks[a.role] - roleRanks[b.role];
     if (rankDiff !== 0) return rankDiff;
     return (a.teamSize ?? 0) - (b.teamSize ?? 0);
   });

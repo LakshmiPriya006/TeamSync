@@ -15,9 +15,14 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { createTaskAction } from '../../dashboard/actions';
 import { useAuth } from '@/components/auth-provider';
-import { ArrowLeft, Briefcase, CheckCircle2, Circle, ListTodo, LoaderCircle, Mail, UserPlus } from 'lucide-react';
+import { ArrowLeft, Briefcase, CheckCircle2, Circle, ListTodo, LoaderCircle, Mail, UserPlus, Calendar as CalendarIcon, AlertCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { format, isPast } from 'date-fns';
+import { cn } from '@/lib/utils';
+
 
 function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
@@ -29,15 +34,26 @@ function AssignedTasksList({ tasks }: { tasks: SerializableTask[] }) {
     }
     return (
         <div className="space-y-3">
-            {tasks.map((task) => (
-                <div key={task.id} className="flex items-start gap-3">
-                    {task.completed ? <CheckCircle2 className="h-5 w-5 text-accent mt-1" /> : <Circle className="h-5 w-5 text-muted-foreground mt-1" />}
-                    <div>
-                        <p className={`font-medium ${task.completed ? 'line-through text-muted-foreground' : ''}`}>{task.title}</p>
-                        <p className="text-sm text-muted-foreground">{task.description}</p>
+            {tasks.map((task) => {
+                 const isOverdue = task.dueDate ? isPast(new Date(task.dueDate)) : false;
+                 const isLocked = isOverdue && task.status !== 'completed';
+                return (
+                    <div key={task.id} className="flex items-start gap-3 p-2 -mx-2 rounded-md">
+                        {task.status === 'completed' ? <CheckCircle2 className="h-5 w-5 text-green-500 mt-1" /> : <Circle className="h-5 w-5 text-muted-foreground mt-1" />}
+                        <div className="flex-1">
+                            <p className={`font-medium ${task.status === 'completed' ? 'line-through text-muted-foreground' : ''}`}>{task.title}</p>
+                            <p className="text-sm text-muted-foreground">{task.description}</p>
+                            {task.dueDate && (
+                                <p className={cn("text-xs flex items-center gap-1 mt-1", isLocked ? "text-destructive" : "text-muted-foreground")}>
+                                     {isLocked && <AlertCircle className="h-3 w-3" />}
+                                    Due: {format(new Date(task.dueDate), 'PPP')}
+                                </p>
+                            )}
+                        </div>
+                         <span className="text-xs text-muted-foreground capitalize">{task.status}</span>
                     </div>
-                </div>
-            ))}
+                )
+            })}
         </div>
     );
 }
@@ -53,6 +69,7 @@ export default function AssignTaskPage() {
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [dueDate, setDueDate] = useState<Date | undefined>(new Date());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -94,11 +111,19 @@ export default function AssignTaskPage() {
         assignedTo: teamMember.uid,
         assignedBy: managerUser.uid,
         isPersonal: false,
+        dueDate: dueDate?.toISOString() as any,
     });
 
     if(res.success) {
         toast({ title: 'Task Assigned Successfully', description: `${title} has been assigned to ${teamMember.name}.` });
-        router.push('/dashboard');
+        // Refetch tasks to show the new one
+        const tasks = await getAssignedTasksForUser(userId as string);
+        setAssignedTasks(tasks);
+        // Reset form
+        setTitle('');
+        setDescription('');
+        setDueDate(new Date());
+
     } else {
         toast({ variant: 'destructive', title: 'Failed to assign task', description: res.error });
     }
@@ -201,6 +226,33 @@ export default function AssignTaskPage() {
                                 placeholder="Add any extra details, links, or instructions..."
                                 disabled={isSubmitting}
                             />
+                        </div>
+                        <div className="space-y-2">
+                             <Label htmlFor="due-date">Due Date</Label>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        id="due-date"
+                                        variant={"outline"}
+                                        className={cn(
+                                            "w-full justify-start text-left font-normal",
+                                            !dueDate && "text-muted-foreground"
+                                        )}
+                                        disabled={isSubmitting}
+                                    >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {dueDate ? format(dueDate, "PPP") : <span>Pick a date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                    <Calendar
+                                        mode="single"
+                                        selected={dueDate}
+                                        onSelect={setDueDate}
+                                        initialFocus
+                                    />
+                                </PopoverContent>
+                            </Popover>
                         </div>
                     </CardContent>
                     <CardFooter>

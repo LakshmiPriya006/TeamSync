@@ -1,3 +1,4 @@
+
 'use client';
 
 import { createTaskAction, updateTaskStatusAction } from '@/app/(app)/dashboard/actions';
@@ -15,27 +16,30 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { getDashboardData } from '@/lib/data';
 import { AppUser, SerializableTask, TaskStatus } from '@/types';
-import { format } from 'date-fns';
-import { CheckCircle2, Circle, FilePenLine, ListTodo, LoaderCircle, Plus, User, Timer } from 'lucide-react';
+import { format, isPast } from 'date-fns';
+import { Calendar as CalendarIcon, CheckCircle2, Circle, FilePenLine, ListTodo, LoaderCircle, Plus, User, Timer, AlertCircle } from 'lucide-react';
 import { useEffect, useState, useOptimistic, ReactNode, Fragment, useTransition } from 'react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 const statusIcons: Record<TaskStatus, ReactNode> = {
     'not-started': <Circle className="h-5 w-5 text-muted-foreground" />,
     'in-progress': <Timer className="h-5 w-5 text-blue-500" />,
-    completed: <CheckCircle2 className="h-5 w-5 text-accent" />,
-};
-
-const statusText: Record<TaskStatus, string> = {
-    'not-started': 'Not Started',
-    'in-progress': 'In Progress',
-    completed: 'Completed',
+    completed: <CheckCircle2 className="h-5 w-5 text-green-500" />,
 };
 
 function TaskItem({ task, onStatusChange }: { task: SerializableTask; onStatusChange: (id: string, status: TaskStatus) => void }) {
-  
+  const [isPending, startTransition] = useTransition();
+
   const handleSelectChange = (value: string) => {
-    onStatusChange(task.id, value as TaskStatus);
+    startTransition(() => {
+        onStatusChange(task.id, value as TaskStatus);
+    });
   };
+
+  const isOverdue = task.dueDate ? isPast(new Date(task.dueDate)) : false;
+  const isLocked = isOverdue && task.status !== 'completed';
 
   return (
     <div className="flex items-start gap-3 py-3">
@@ -48,12 +52,13 @@ function TaskItem({ task, onStatusChange }: { task: SerializableTask; onStatusCh
         </label>
         <p className="text-sm text-muted-foreground">{task.description}</p>
         {task.dueDate && (
-          <p className="text-xs text-muted-foreground">
+          <p className={cn("text-xs flex items-center gap-1", isLocked ? "text-destructive" : "text-muted-foreground")}>
+            {isLocked && <AlertCircle className="h-3 w-3" />}
             Due: {format(new Date(task.dueDate), 'PPP')}
           </p>
         )}
       </div>
-      <Select value={task.status} onValueChange={handleSelectChange} disabled={task.status === 'completed'}>
+      <Select value={task.status} onValueChange={handleSelectChange} disabled={isLocked || isPending}>
         <SelectTrigger className="w-[140px]">
           <SelectValue placeholder="Set status" />
         </SelectTrigger>
@@ -88,11 +93,12 @@ function CreatePersonalTaskDialog({ children, onTaskCreate }: { children: ReactN
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [dueDate, setDueDate] = useState<Date | undefined>(new Date());
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
   const handleCreate = async () => {
-    if (!title) {
+    if (!title || !appUser) {
       toast({ variant: 'destructive', title: 'Title is required' });
       return;
     }
@@ -101,15 +107,18 @@ function CreatePersonalTaskDialog({ children, onTaskCreate }: { children: ReactN
     const res = await createTaskAction({
       title,
       description,
-      assignedTo: appUser!.uid,
-      assignedBy: appUser!.uid,
+      assignedTo: appUser.uid,
+      assignedBy: appUser.uid,
       isPersonal: true,
+      // Pass dueDate as an ISO string
+      dueDate: dueDate?.toISOString() as any,
     });
 
     if (res.success) {
       toast({ title: 'Personal Task Created' });
       setTitle('');
       setDescription('');
+      setDueDate(new Date());
       onTaskCreate();
       setOpen(false);
     } else {
@@ -136,6 +145,32 @@ function CreatePersonalTaskDialog({ children, onTaskCreate }: { children: ReactN
             <Label htmlFor="description">Description</Label>
             <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add more details..." />
           </div>
+          <div className="space-y-2">
+             <Label htmlFor="due-date">Due Date</Label>
+            <Popover>
+                <PopoverTrigger asChild>
+                    <Button
+                        id="due-date"
+                        variant={"outline"}
+                        className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !dueDate && "text-muted-foreground"
+                        )}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dueDate ? format(dueDate, "PPP") : <span>Pick a date</span>}
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                    <Calendar
+                        mode="single"
+                        selected={dueDate}
+                        onSelect={setDueDate}
+                        initialFocus
+                    />
+                </PopoverContent>
+            </Popover>
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
@@ -152,8 +187,6 @@ export function TasksView({ userId }: { userId: string }) {
   const [data, setData] = useState<{ assignedTasks: SerializableTask[]; personalTasks: SerializableTask[]; team: AppUser[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const { appUser, isManager } = useAuth();
-  const [isPending, startTransition] = useTransition();
-
 
   const [optimisticTasks, setOptimisticTasks] = useOptimistic(
     data,
@@ -185,9 +218,7 @@ export function TasksView({ userId }: { userId: string }) {
   }, [userId]);
   
   const handleStatusChange = async (taskId: string, newStatus: TaskStatus) => {
-    startTransition(() => {
-      setOptimisticTasks({ taskId, status: newStatus });
-    });
+    setOptimisticTasks({ taskId, status: newStatus });
     await updateTaskStatusAction(taskId, newStatus);
   };
   
@@ -200,7 +231,7 @@ export function TasksView({ userId }: { userId: string }) {
   const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.status !== 'completed') ?? [];
   const completedPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.status === 'completed') ?? [];
   
-  const showAssignedTasksTab = isManager || openAssignedTasks.length > 0 || completedAssignedTasks.length > 0;
+  const showAssignedTasksTab = isManager || (optimisticTasks?.assignedTasks.length ?? 0) > 0;
   
   return (
     <Card>
@@ -228,7 +259,7 @@ export function TasksView({ userId }: { userId: string }) {
                 {completedAssignedTasks.length > 0 && (
                   <div>
                     <h3 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-                        <CheckCircle2 className="h-5 w-5 text-accent" />
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
                         Completed ({completedAssignedTasks.length})
                     </h3>
                     <TaskList tasks={completedAssignedTasks} onStatusChange={handleStatusChange} />
@@ -250,7 +281,7 @@ export function TasksView({ userId }: { userId: string }) {
               {completedPersonalTasks.length > 0 && (
                   <div>
                       <h3 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-                          <CheckCircle2 className="h-5 w-5 text-accent" />
+                          <CheckCircle2 className="h-5 w-5 text-green-500" />
                           Completed ({completedPersonalTasks.length})
                       </h3>
                       <TaskList tasks={completedPersonalTasks} onStatusChange={handleStatusChange} />
