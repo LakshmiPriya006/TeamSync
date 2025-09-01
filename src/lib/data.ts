@@ -16,7 +16,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { AppUser, Task, roleRanks, UserRole, SerializableTask, SerializableAppUser, TaskStatus } from '@/types';
-import { subDays, isBefore } from 'date-fns';
+import { subDays, isBefore, isAfter } from 'date-fns';
 
 function serializeTask(task: Task): SerializableTask {
     return {
@@ -245,14 +245,17 @@ export interface AnalyticsData {
 
 export async function getAnalyticsData(userId: string, days: number): Promise<AnalyticsData> {
   const startDate = subDays(new Date(), days);
+  
+  // First, query for all tasks assigned to the user.
   const q = query(
     collection(db, 'tasks'),
-    where('assignedTo', '==', userId),
-    where('createdAt', '>=', Timestamp.fromDate(startDate))
+    where('assignedTo', '==', userId)
   );
-
   const querySnapshot = await getDocs(q);
-  const tasks = querySnapshot.docs.map(doc => doc.data() as Task);
+  
+  // Then, filter by date in the backend code to avoid the composite index requirement.
+  const allUserTasks = querySnapshot.docs.map(doc => doc.data() as Task);
+  const tasks = allUserTasks.filter(task => isAfter(task.createdAt.toDate(), startDate));
 
   const analytics: AnalyticsData = {
     totalTasks: tasks.length,
