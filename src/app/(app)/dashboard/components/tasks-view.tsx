@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { getDashboardData } from '@/lib/data';
 import { AppUser, SerializableTask, TaskStatus } from '@/types';
-import { format, isPast } from 'date-fns';
+import { format, isPast, isToday } from 'date-fns';
 import { Calendar as CalendarIcon, CheckCircle2, Circle, FilePenLine, ListTodo, LoaderCircle, Plus, User, Timer, AlertCircle } from 'lucide-react';
 import { useEffect, useState, useOptimistic, ReactNode, Fragment, useTransition } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -38,7 +38,8 @@ function TaskItem({ task, onStatusChange }: { task: SerializableTask; onStatusCh
     });
   };
 
-  const isOverdue = task.dueDate ? isPast(new Date(task.dueDate)) : false;
+  const dueDate = task.dueDate ? new Date(task.dueDate) : null;
+  const isOverdue = dueDate ? isPast(dueDate) && !isToday(dueDate) : false;
   const isLocked = isOverdue && task.status !== 'completed';
 
   return (
@@ -51,10 +52,10 @@ function TaskItem({ task, onStatusChange }: { task: SerializableTask; onStatusCh
           {task.title}
         </label>
         <p className="text-sm text-muted-foreground">{task.description}</p>
-        {task.dueDate && (
+        {dueDate && (
           <p className={cn("text-xs flex items-center gap-1 mt-1", isLocked ? "text-destructive" : "text-muted-foreground")}>
             {isLocked && <AlertCircle className="h-3 w-3" />}
-            Due: {format(new Date(task.dueDate), 'PPP')}
+            Due: {format(dueDate, 'PPP')}
           </p>
         )}
       </div>
@@ -110,7 +111,6 @@ function CreatePersonalTaskDialog({ children, onTaskCreate }: { children: ReactN
       assignedTo: appUser.uid,
       assignedBy: appUser.uid,
       isPersonal: true,
-      // Pass dueDate as an ISO string
       dueDate: dueDate?.toISOString() as any,
     });
 
@@ -186,7 +186,7 @@ function CreatePersonalTaskDialog({ children, onTaskCreate }: { children: ReactN
 export function TasksView({ userId }: { userId: string }) {
   const [data, setData] = useState<{ assignedTasks: SerializableTask[]; personalTasks: SerializableTask[]; team: AppUser[] } | null>(null);
   const [loading, setLoading] = useState(true);
-  const { appUser, isManager } = useAuth();
+  const { isManager } = useAuth();
 
   const [optimisticTasks, setOptimisticTasks] = useOptimistic(
     data,
@@ -202,7 +202,6 @@ export function TasksView({ userId }: { userId: string }) {
 
   const fetchData = async () => {
     try {
-      // No need to set loading to true here on refetch, causes flicker
       const { assignedTasks, personalTasks, team } = await getDashboardData(userId);
       setData({ assignedTasks, personalTasks, team });
     } catch (error) {
@@ -270,7 +269,7 @@ export function TasksView({ userId }: { userId: string }) {
             <TabsContent value="personal" className="mt-6 space-y-6">
               <div className="flex justify-between items-center mb-2">
                   <h3 className="text-base font-semibold text-foreground">To Do ({openPersonalTasks.length})</h3>
-                  <CreatePersonalTaskDialog onTaskCreate={fetchData}>
+                   <CreatePersonalTaskDialog onTaskCreate={fetchData}>
                         <Button size="sm" variant="outline">
                             <Plus className="mr-2 h-4 w-4" /> New Personal Task
                         </Button>

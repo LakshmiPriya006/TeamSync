@@ -20,7 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, isPast } from 'date-fns';
+import { format, isPast, isToday } from 'date-fns';
 import { cn } from '@/lib/utils';
 
 
@@ -35,7 +35,8 @@ function AssignedTasksList({ tasks }: { tasks: SerializableTask[] }) {
     return (
         <div className="space-y-3">
             {tasks.map((task) => {
-                 const isOverdue = task.dueDate ? isPast(new Date(task.dueDate)) : false;
+                 const dueDate = task.dueDate ? new Date(task.dueDate) : null;
+                 const isOverdue = dueDate ? isPast(dueDate) && !isToday(dueDate) : false;
                  const isLocked = isOverdue && task.status !== 'completed';
                 return (
                     <div key={task.id} className="flex items-start gap-3 p-2 -mx-2 rounded-md">
@@ -43,10 +44,10 @@ function AssignedTasksList({ tasks }: { tasks: SerializableTask[] }) {
                         <div className="flex-1">
                             <p className={`font-medium ${task.status === 'completed' ? 'line-through text-muted-foreground' : ''}`}>{task.title}</p>
                             <p className="text-sm text-muted-foreground">{task.description}</p>
-                            {task.dueDate && (
+                            {dueDate && (
                                 <p className={cn("text-xs flex items-center gap-1 mt-1", isLocked ? "text-destructive" : "text-muted-foreground")}>
                                      {isLocked && <AlertCircle className="h-3 w-3" />}
-                                    Due: {format(new Date(task.dueDate), 'PPP')}
+                                    Due: {format(dueDate, 'PPP')}
                                 </p>
                             )}
                         </div>
