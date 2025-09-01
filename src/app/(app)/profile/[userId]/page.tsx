@@ -1,0 +1,301 @@
+
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import { useParams } from 'next/navigation';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { AppUser, SerializableAppUser, UserRole } from '@/types';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { getUserAction, updateUserAction } from './actions';
+import { Calendar, Contact, Info, LoaderCircle, Upload, UserCog } from 'lucide-react';
+import { useAuth } from '@/components/auth-provider';
+import { format } from 'date-fns';
+
+function getInitials(name: string) {
+    return name?.split(' ').map((n) => n[0]).join('') || '';
+}
+
+const profileSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  phone: z.string().optional(),
+  role: z.custom<UserRole>(),
+  gender: z.enum(['male', 'female', 'other', 'prefer-not-to-say']).optional(),
+  address: z.string().optional(),
+});
+
+type ProfileFormValues = z.infer<typeof profileSchema>;
+
+function PhotoUploadCard({ photoURL, name }: { photoURL?: string | null; name: string }) {
+    const [isDragging, setIsDragging] = useState(false);
+
+    const handleDragEnter = (e: React.DragEvent) => {
+        e.preventDefault();
+        setIsDragging(true);
+    };
+    const handleDragLeave = (e: React.DragEvent) => {
+        e.preventDefault();
+        setIsDragging(false);
+    };
+    const handleDrop = (e: React.DragEvent) => {
+        e.preventDefault();
+        setIsDragging(false);
+        // Handle file drop logic here
+    };
+
+    return (
+        <Card
+            className={`relative transition-all ${isDragging ? 'border-primary ring-2 ring-primary' : ''}`}
+            onDragEnter={handleDragEnter}
+            onDragOver={(e) => e.preventDefault()}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+        >
+            <CardContent className="p-6 flex flex-col items-center justify-center text-center space-y-4">
+                <Avatar className="w-32 h-32 border-4 border-background ring-2 ring-primary">
+                    <AvatarImage src={photoURL ?? `https://picsum.photos/seed/${name}/300/300`} data-ai-hint="profile photo"/>
+                    <AvatarFallback className="text-5xl">{getInitials(name)}</AvatarFallback>
+                </Avatar>
+                <div className="space-y-1">
+                    <h3 className="text-2xl font-bold">{name}</h3>
+                    <p className="text-muted-foreground">Drag and drop to update photo</p>
+                </div>
+                <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Upload className="h-10 w-10 mb-2" />
+                    <p>Drop image here</p>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+export default function ProfilePage() {
+    const { userId } = useParams();
+    const { toast } = useToast();
+    const { appUser: currentUser, isAdmin } = useAuth();
+    const [user, setUser] = useState<SerializableAppUser | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const canEdit = currentUser?.uid === userId || isAdmin;
+
+    const { control, handleSubmit, reset, formState: { errors } } = useForm<ProfileFormValues>({
+        resolver: zodResolver(profileSchema),
+        defaultValues: {
+            name: '',
+            phone: '',
+            role: 'associate',
+            gender: 'prefer-not-to-say',
+            address: '',
+        }
+    });
+
+    const fetchUser = useCallback(async () => {
+        if (!userId) return;
+        try {
+            setLoading(true);
+            const { user: fetchedUser, error } = await getUserAction(userId as string);
+            if (error || !fetchedUser) {
+                toast({ variant: 'destructive', title: 'Error', description: error || 'User not found.' });
+                return;
+            }
+            setUser(fetchedUser);
+            reset({
+                name: fetchedUser.name,
+                phone: fetchedUser.phone,
+                role: fetchedUser.role,
+                gender: fetchedUser.gender,
+                address: fetchedUser.address,
+            });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to load profile data.' });
+        } finally {
+            setLoading(false);
+        }
+    }, [userId, toast, reset]);
+
+    useEffect(() => {
+        fetchUser();
+    }, [fetchUser]);
+
+    const onSubmit = async (data: ProfileFormValues) => {
+        if (!canEdit) {
+            toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to edit this profile.' });
+            return;
+        }
+        setIsSubmitting(true);
+        const { success, error } = await updateUserAction(userId as string, data);
+        if (success) {
+            toast({ title: 'Profile Updated', description: 'Your changes have been saved successfully.' });
+            await fetchUser(); // Refetch data to show updated name on photo card etc.
+        } else {
+            toast({ variant: 'destructive', title: 'Update Failed', description: error });
+        }
+        setIsSubmitting(false);
+    };
+
+    if (loading) {
+        return (
+            <div className="space-y-6">
+                <Skeleton className="h-8 w-48" />
+                <div className="grid md:grid-cols-3 gap-6">
+                    <div className="md:col-span-1 space-y-4">
+                        <Skeleton className="h-64 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                    </div>
+                    <div className="md:col-span-2">
+                        <Skeleton className="h-96 w-full" />
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return <p>User not found.</p>;
+    }
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center gap-4">
+                <UserCog className="h-8 w-8 text-primary" />
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">User Profile</h1>
+                    <p className="text-muted-foreground">View and manage user details and settings.</p>
+                </div>
+            </div>
+            <form onSubmit={handleSubmit(onSubmit)}>
+                <div className="grid md:grid-cols-3 gap-8">
+                    <div className="md:col-span-1 space-y-6">
+                        <PhotoUploadCard photoURL={user.photoURL} name={user.name} />
+                         <Card>
+                            <CardHeader>
+                                <CardTitle className="text-lg flex items-center gap-2">
+                                    <Calendar className="h-5 w-5 text-primary"/>
+                                    <span>Employment Info</span>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4 text-sm">
+                                <div className="flex justify-between items-center">
+                                    <span className="text-muted-foreground">Joined Date</span>
+                                    <span className="font-medium">{user.joinedAt ? format(new Date(user.joinedAt), 'PPP') : 'N/A'}</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-muted-foreground">Email</span>
+                                    <span className="font-medium truncate">{user.email}</span>
+                                </div>
+                                {user.managerName && (
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">Manager</span>
+                                        <span className="font-medium">{user.managerName}</span>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    <div className="md:col-span-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Info className="h-6 w-6 text-primary"/>
+                                    <span>Personal & Role Information</span>
+                                </CardTitle>
+                                <CardDescription>
+                                    {canEdit ? "Update the user's personal and role details below." : "Viewing profile information."}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-6">
+                                <div className="grid sm:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="name">Full Name</Label>
+                                        <Controller
+                                            name="name"
+                                            control={control}
+                                            render={({ field }) => <Input id="name" {...field} disabled={!canEdit} />}
+                                        />
+                                        {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="phone">Phone Number</Label>
+                                        <Controller
+                                            name="phone"
+                                            control={control}
+                                            render={({ field }) => <Input id="phone" {...field} placeholder="e.g., +1 234 567 890" disabled={!canEdit} />}
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid sm:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="role">Role</Label>
+                                        <Controller
+                                            name="role"
+                                            control={control}
+                                            render={({ field }) => (
+                                                <Select onValueChange={field.onChange} value={field.value} disabled={!canEdit || user.role === 'admin'}>
+                                                    <SelectTrigger id="role"><SelectValue /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="associate">Associate</SelectItem>
+                                                        <SelectItem value="sr-associate">Sr. Associate</SelectItem>
+                                                        <SelectItem value="executive">Executive</SelectItem>
+                                                        <SelectItem value="specialist">Specialist</SelectItem>
+                                                        <SelectItem value="manager">Manager</SelectItem>
+                                                        <SelectItem value="hm">HM</SelectItem>
+                                                        <SelectItem value="hr">HR</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            )}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="gender">Gender</Label>
+                                        <Controller
+                                            name="gender"
+                                            control={control}
+                                            render={({ field }) => (
+                                                <Select onValueChange={field.onChange} value={field.value} disabled={!canEdit}>
+                                                    <SelectTrigger id="gender"><SelectValue /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="male">Male</SelectItem>
+                                                        <SelectItem value="female">Female</SelectItem>
+                                                        <SelectItem value="other">Other</SelectItem>
+                                                        <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            )}
+                                        />
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="address">Address</Label>
+                                    <Controller
+                                        name="address"
+                                        control={control}
+                                        render={({ field }) => <Textarea id="address" {...field} placeholder="123 Main St, Anytown, USA" className="min-h-[100px]" disabled={!canEdit} />}
+                                    />
+                                </div>
+                            </CardContent>
+                           {canEdit && (
+                             <CardFooter>
+                                <Button type="submit" disabled={isSubmitting}>
+                                    {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                                    Save Changes
+                                </Button>
+                            </CardFooter>
+                           )}
+                        </Card>
+                    </div>
+                </div>
+            </form>
+        </div>
+    );
+}

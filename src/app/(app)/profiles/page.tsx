@@ -1,6 +1,8 @@
+
 import { getActiveUsers } from '@/lib/data';
 import { UserProfileCard } from './components/user-profile-card';
 import { Users } from 'lucide-react';
+import Link from 'next/link';
 
 export default async function ProfilesPage() {
   const users = await getActiveUsers();
@@ -16,7 +18,9 @@ export default async function ProfilesPage() {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {users.map((user) => (
-          <UserProfileCard key={user.uid} user={user} />
+          <Link key={user.uid} href={`/profile/${user.uid}`}>
+            <UserProfileCard user={user} />
+          </Link>
         ))}
       </div>
     </div>

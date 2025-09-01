@@ -15,7 +15,7 @@ import {
   limit,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { AppUser, Task, roleRanks, UserRole, SerializableTask } from '@/types';
+import { AppUser, Task, roleRanks, UserRole, SerializableTask, SerializableAppUser } from '@/types';
 
 function serializeTask(task: Task): SerializableTask {
     return {
@@ -24,6 +24,14 @@ function serializeTask(task: Task): SerializableTask {
         dueDate: task.dueDate?.toDate().toISOString() || undefined,
     };
 }
+
+export function serializeUser(user: AppUser): SerializableAppUser {
+    return {
+        ...user,
+        joinedAt: user.joinedAt?.toDate().toISOString(),
+    }
+}
+
 
 export async function getPendingUsers(): Promise<AppUser[]> {
   const q = query(collection(db, 'users'), where('status', '==', 'pending'));
@@ -86,6 +94,11 @@ export async function getUser(uid: string): Promise<AppUser | null> {
     return docSnap.data() as AppUser;
   }
   return null;
+}
+
+export async function updateUser(uid: string, data: Partial<AppUser>): Promise<void> {
+    const userRef = doc(db, 'users', uid);
+    await updateDoc(userRef, data);
 }
 
 export async function approveUser(uid: string, managerId: string | null) {

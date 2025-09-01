@@ -70,6 +70,14 @@ export function AppSidebar() {
             </SidebarMenuButton>
             </Link>
         </SidebarMenuItem>
+         <SidebarMenuItem>
+            <Link href={`/profile/${appUser?.uid}`} passHref>
+            <SidebarMenuButton isActive={pathname.startsWith('/profile')} tooltip="My Profile">
+                <User />
+                <span>My Profile</span>
+            </SidebarMenuButton>
+            </Link>
+        </SidebarMenuItem>
         {isAdmin && (
             <SidebarMenuItem>
                 <Link href="/admin/organization" passHref>

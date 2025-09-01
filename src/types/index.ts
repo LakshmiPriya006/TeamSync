@@ -37,6 +37,10 @@ export interface AppUser {
   teamId?: string; // Could be manager's UID
   teamSize?: number; // Added for manager logic
   rejectionReason?: string; // Added for rejection flow
+  phone?: string;
+  gender?: 'male' | 'female' | 'other' | 'prefer-not-to-say';
+  address?: string;
+  joinedAt?: Timestamp;
 }
 
 export interface Task {
@@ -54,4 +58,8 @@ export interface Task {
 export type SerializableTask = Omit<Task, 'createdAt' | 'dueDate'> & {
   createdAt: string;
   dueDate?: string;
+};
+
+export type SerializableAppUser = Omit<AppUser, 'joinedAt'> & {
+    joinedAt?: string;
 };

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -12,7 +13,7 @@ function getInitials(name: string) {
 
 export function UserProfileCard({ user }: { user: AppUser }) {
   return (
-    <Card id={user.uid} className="transition-all hover:shadow-md hover:-translate-y-1">
+    <Card id={user.uid} className="transition-all hover:shadow-md hover:-translate-y-1 h-full">
       <CardHeader className="items-center text-center">
         <Avatar className="w-24 h-24 mb-4 border-4 border-background ring-2 ring-primary">
           <AvatarImage src={user.photoURL ?? ''} alt={user.name} />
@@ -31,7 +32,7 @@ export function UserProfileCard({ user }: { user: AppUser }) {
             )}
              <div className="flex items-center gap-3">
                 <Mail className="h-4 w-4" />
-                <a href={`mailto:${user.email}`} className="text-primary hover:underline">{user.email}</a>
+                <span className="text-primary truncate">{user.email}</span>
             </div>
         </div>
 
