@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,7 +12,7 @@ function OrgChartNode({ node }: { node: UserNode }) {
     return (
         <div className="relative flex flex-col items-center">
             {/* User Card */}
-            <Card className="min-w-48 shrink-0">
+            <Card className="min-w-48 shrink-0 z-10">
                 <CardContent className="p-3 flex items-center gap-3">
                     <Avatar className="h-12 w-12">
                         <AvatarImage src={node.photoURL ?? ''} />
@@ -29,26 +28,26 @@ function OrgChartNode({ node }: { node: UserNode }) {
             {/* Children nodes */}
             {node.children && node.children.length > 0 && (
                 <>
-                    {/* Vertical connector */}
+                    {/* Vertical line from parent */}
                     <div className="absolute top-full h-8 w-px bg-border" />
                     
-                    {/* Horizontal connector */}
-                    {node.children.length > 1 && (
-                         <div 
-                            className="absolute bg-border"
-                            style={{ 
-                                top: 'calc(100% + 2rem)',
-                                left: '50%',
-                                height: '1px',
-                                width: `calc(${Math.max(0, node.children.length - 1)} * 14rem + ${Math.max(0, node.children.length - 1)} * 2rem)`,
-                                transform: 'translateX(-50%)'
-                            }}
-                        />
-                    )}
-
                     <div className="mt-16 flex justify-center gap-8">
+                        {/* Horizontal Line */}
+                        {node.children.length > 1 && (
+                            <div className="absolute top-16 h-px bg-border"
+                                style={{ 
+                                    left: `calc(50% - (${(node.children.length - 1)} * (12rem / 2)) - (${(node.children.length - 1)} * (2rem / 2)))`,
+                                    right: `calc(50% - (${(node.children.length - 1)} * (12rem / 2)) - (${(node.children.length - 1)} * (2rem / 2)))`
+                                }}
+                            />
+                        )}
+
                         {node.children.map((child) => (
-                           <OrgChartNode key={child.uid} node={child} />
+                           <div key={child.uid} className="relative flex flex-col items-center">
+                                {/* Vertical line to child */}
+                                <div className="absolute bottom-full h-8 w-px bg-border" />
+                                <OrgChartNode node={child} />
+                           </div>
                         ))}
                     </div>
                 </>
