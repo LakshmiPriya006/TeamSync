@@ -1,11 +1,10 @@
 
 'use client';
 
-import { createTaskAction, toggleTaskCompletionAction } from '@/app/(app)/dashboard/actions';
+import { createTaskAction, updateTaskStatusAction } from '@/app/(app)/dashboard/actions';
 import { useAuth } from '@/components/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,23 +15,36 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { getDashboardData } from '@/lib/data';
-import { AppUser, SerializableTask } from '@/types';
+import { AppUser, SerializableTask, TaskStatus } from '@/types';
 import { format } from 'date-fns';
-import { CheckCircle2, FilePenLine, ListTodo, LoaderCircle, Plus, User } from 'lucide-react';
+import { CheckCircle2, Circle, FilePenLine, ListTodo, LoaderCircle, Plus, User, Timer } from 'lucide-react';
 import { useEffect, useState, useOptimistic, ReactNode, Fragment, useTransition } from 'react';
 
-function TaskItem({ task, onToggle }: { task: SerializableTask; onToggle: (id: string, status: boolean) => void }) {
+const statusIcons: Record<TaskStatus, ReactNode> = {
+    'not-started': <Circle className="h-5 w-5 text-muted-foreground" />,
+    'in-progress': <Timer className="h-5 w-5 text-blue-500" />,
+    completed: <CheckCircle2 className="h-5 w-5 text-accent" />,
+};
+
+const statusText: Record<TaskStatus, string> = {
+    'not-started': 'Not Started',
+    'in-progress': 'In Progress',
+    completed: 'Completed',
+};
+
+function TaskItem({ task, onStatusChange }: { task: SerializableTask; onStatusChange: (id: string, status: TaskStatus) => void }) {
+  
+  const handleSelectChange = (value: string) => {
+    onStatusChange(task.id, value as TaskStatus);
+  };
+
   return (
     <div className="flex items-start gap-3 py-3">
-      <Checkbox
-        id={`task-${task.id}`}
-        checked={task.completed}
-        onCheckedChange={() => onToggle(task.id, task.completed)}
-        className="mt-1"
-        disabled={task.completed}
-      />
-      <div className="grid gap-0.5">
-        <label htmlFor={`task-${task.id}`} className={`font-medium ${task.completed ? 'line-through text-muted-foreground' : ''}`}>
+       <div className="mt-1">
+        {statusIcons[task.status]}
+       </div>
+      <div className="grid gap-0.5 flex-1">
+        <label htmlFor={`task-${task.id}`} className={`font-medium ${task.status === 'completed' ? 'line-through text-muted-foreground' : ''}`}>
           {task.title}
         </label>
         <p className="text-sm text-muted-foreground">{task.description}</p>
@@ -42,11 +54,21 @@ function TaskItem({ task, onToggle }: { task: SerializableTask; onToggle: (id: s
           </p>
         )}
       </div>
+      <Select value={task.status} onValueChange={handleSelectChange} disabled={task.status === 'completed'}>
+        <SelectTrigger className="w-[140px]">
+          <SelectValue placeholder="Set status" />
+        </SelectTrigger>
+        <SelectContent>
+            <SelectItem value="not-started">Not Started</SelectItem>
+            <SelectItem value="in-progress">In Progress</SelectItem>
+            <SelectItem value="completed">Completed</SelectItem>
+        </SelectContent>
+      </Select>
     </div>
   );
 }
 
-function TaskList({ tasks, onToggle }: { tasks: SerializableTask[]; onToggle: (id: string, status: boolean) => void }) {
+function TaskList({ tasks, onStatusChange }: { tasks: SerializableTask[]; onStatusChange: (id: string, status: TaskStatus) => void }) {
   if (tasks.length === 0) {
     return <p className="text-sm text-muted-foreground text-center py-8">No tasks here. All clear!</p>;
   }
@@ -54,7 +76,7 @@ function TaskList({ tasks, onToggle }: { tasks: SerializableTask[]; onToggle: (i
     <div className="space-y-2">
       {tasks.map((task, index) => (
         <Fragment key={task.id}>
-          <TaskItem task={task} onToggle={onToggle} />
+          <TaskItem task={task} onStatusChange={onStatusChange} />
           {index < tasks.length - 1 && <Separator />}
         </Fragment>
       ))}
@@ -170,12 +192,12 @@ export function TasksView({ userId }: { userId: string }) {
 
   const [optimisticTasks, setOptimisticTasks] = useOptimistic(
     data,
-    (state, { taskId, completed }: { taskId: string, completed: boolean }) => {
+    (state, { taskId, status }: { taskId: string, status: TaskStatus }) => {
       if (!state) return state;
       return {
         ...state,
-        assignedTasks: state.assignedTasks.map(t => t.id === taskId ? { ...t, completed } : t),
-        personalTasks: state.personalTasks.map(t => t.id === taskId ? { ...t, completed } : t),
+        assignedTasks: state.assignedTasks.map(t => t.id === taskId ? { ...t, status } : t),
+        personalTasks: state.personalTasks.map(t => t.id === taskId ? { ...t, status } : t),
       };
     }
   );
@@ -197,24 +219,22 @@ export function TasksView({ userId }: { userId: string }) {
     fetchData();
   }, [userId]);
   
-  const handleToggleTask = async (taskId: string, currentStatus: boolean) => {
-    if (currentStatus) return; // Do nothing if already completed
-
-    const newStatus = true;
+  const handleStatusChange = async (taskId: string, newStatus: TaskStatus) => {
     startTransition(() => {
-      setOptimisticTasks({ taskId, completed: newStatus });
+      setOptimisticTasks({ taskId, status: newStatus });
     });
-    await toggleTaskCompletionAction(taskId, newStatus);
+    await updateTaskStatusAction(taskId, newStatus);
   };
   
   if (loading) {
     return <Card><CardContent><Skeleton className="h-64 w-full" /></CardContent></Card>;
   }
 
-  const openAssignedTasks = optimisticTasks?.assignedTasks.filter(t => !t.completed) ?? [];
-  const completedAssignedTasks = optimisticTasks?.assignedTasks.filter(t => t.completed) ?? [];
-  const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => !t.completed) ?? [];
-  const completedPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.completed) ?? [];
+  const openAssignedTasks = optimisticTasks?.assignedTasks.filter(t => t.status !== 'completed') ?? [];
+  const completedAssignedTasks = optimisticTasks?.assignedTasks.filter(t => t.status === 'completed') ?? [];
+  const openPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.status !== 'completed') ?? [];
+  const completedPersonalTasks = optimisticTasks?.personalTasks.filter(t => t.status === 'completed') ?? [];
+  
   const showOnlyPersonalTasks = !isManager && openAssignedTasks.length === 0 && completedAssignedTasks.length === 0;
 
   return (
@@ -242,7 +262,7 @@ export function TasksView({ userId }: { userId: string }) {
              <h3 className="text-lg font-semibold text-foreground mb-2 flex items-center gap-2"><User className="mr-2 h-5 w-5" /> Personal Tasks</h3>
             <div>
                 <h3 className="text-base font-semibold text-foreground mb-2">To Do ({openPersonalTasks.length})</h3>
-                <TaskList tasks={openPersonalTasks} onToggle={handleToggleTask} />
+                <TaskList tasks={openPersonalTasks} onStatusChange={handleStatusChange} />
             </div>
             {completedPersonalTasks.length > 0 && (
                 <div>
@@ -250,7 +270,7 @@ export function TasksView({ userId }: { userId: string }) {
                         <CheckCircle2 className="h-5 w-5 text-accent" />
                         Completed ({completedPersonalTasks.length})
                     </h3>
-                    <TaskList tasks={completedPersonalTasks} onToggle={handleToggleTask} />
+                    <TaskList tasks={completedPersonalTasks} onStatusChange={handleStatusChange} />
                 </div>
             )}
           </div>
@@ -263,7 +283,7 @@ export function TasksView({ userId }: { userId: string }) {
             <TabsContent value="assigned" className="mt-6 space-y-6">
               <div>
                 <h3 className="text-base font-semibold text-foreground mb-2">To Do ({openAssignedTasks.length})</h3>
-                <TaskList tasks={openAssignedTasks} onToggle={handleToggleTask} />
+                <TaskList tasks={openAssignedTasks} onStatusChange={handleStatusChange} />
               </div>
               {completedAssignedTasks.length > 0 && (
                 <div>
@@ -271,14 +291,14 @@ export function TasksView({ userId }: { userId: string }) {
                       <CheckCircle2 className="h-5 w-5 text-accent" />
                       Completed ({completedAssignedTasks.length})
                   </h3>
-                  <TaskList tasks={completedAssignedTasks} onToggle={handleToggleTask} />
+                  <TaskList tasks={completedAssignedTasks} onStatusChange={handleStatusChange} />
                 </div>
               )}
             </TabsContent>
             <TabsContent value="personal" className="mt-6 space-y-6">
               <div>
                   <h3 className="text-base font-semibold text-foreground mb-2">To Do ({openPersonalTasks.length})</h3>
-                  <TaskList tasks={openPersonalTasks} onToggle={handleToggleTask} />
+                  <TaskList tasks={openPersonalTasks} onStatusChange={handleStatusChange} />
               </div>
               {completedPersonalTasks.length > 0 && (
                   <div>
@@ -286,7 +306,7 @@ export function TasksView({ userId }: { userId: string }) {
                           <CheckCircle2 className="h-5 w-5 text-accent" />
                           Completed ({completedPersonalTasks.length})
                       </h3>
-                      <TaskList tasks={completedPersonalTasks} onToggle={handleToggleTask} />
+                      <TaskList tasks={completedPersonalTasks} onStatusChange={handleStatusChange} />
                   </div>
               )}
             </TabsContent>

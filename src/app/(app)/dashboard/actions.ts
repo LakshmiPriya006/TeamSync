@@ -1,13 +1,13 @@
 
 'use server';
 
-import { createTask as createTaskInDb, toggleTaskCompletion as toggleTaskCompletionInDb } from '@/lib/data';
-import { Task } from '@/types';
+import { createTask as createTaskInDb, updateTaskStatus as updateTaskStatusInDb } from '@/lib/data';
+import { Task, TaskStatus } from '@/types';
 import { revalidatePath } from 'next/cache';
 
-export async function createTaskAction(taskData: Omit<Task, 'id' | 'createdAt' | 'completed'>) {
+export async function createTaskAction(taskData: Omit<Task, 'id' | 'createdAt' | 'status'>) {
     try {
-        await createTaskInDb({ ...taskData, completed: false });
+        await createTaskInDb({ ...taskData, status: 'not-started' });
         revalidatePath('/dashboard');
         return { success: true };
     } catch (error) {
@@ -15,9 +15,9 @@ export async function createTaskAction(taskData: Omit<Task, 'id' | 'createdAt' |
     }
 }
 
-export async function toggleTaskCompletionAction(taskId: string, newStatus: boolean) {
+export async function updateTaskStatusAction(taskId: string, newStatus: TaskStatus) {
     try {
-        await toggleTaskCompletionInDb(taskId, newStatus);
+        await updateTaskStatusInDb(taskId, newStatus);
         revalidatePath('/dashboard');
         return { success: true };
     } catch (error) {

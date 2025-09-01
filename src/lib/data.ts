@@ -15,7 +15,7 @@ import {
   limit,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { AppUser, Task, roleRanks, UserRole, SerializableTask, SerializableAppUser } from '@/types';
+import { AppUser, Task, roleRanks, UserRole, SerializableTask, SerializableAppUser, TaskStatus } from '@/types';
 
 function serializeTask(task: Task): SerializableTask {
     return {
@@ -69,7 +69,7 @@ export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUs
   
   // Sort by rank ascending, then by team size ascending
   return managerWithTeamSize.sort((a, b) => {
-    const rankDiff = roleRanks[a.role] - roleRanks[b.role];
+    const rankDiff = roleRanks[a.role] - rankDiff;
     if (rankDiff !== 0) return rankDiff;
     return (a.teamSize ?? 0) - (b.teamSize ?? 0);
   });
@@ -148,6 +148,7 @@ export async function getDashboardData(userId: string): Promise<{
     .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
 
   const personalTasks = allTasks.filter(task => task.isPersonal).map(serializeTask);
+  const assignedTasks = allTasks.filter(task => !task.isPersonal).map(serializeTask);
   
   // Admin user should not have a team view, just personal tasks.
   if (user.role === 'admin') {
@@ -176,7 +177,6 @@ export async function getDashboardData(userId: string): Promise<{
       .filter(coworker => coworker.uid !== userId);
   }
   
-  const assignedTasks = allTasks.filter(task => !task.isPersonal).map(serializeTask);
 
   return { user, manager, team, coworkers, assignedTasks, personalTasks };
 }
@@ -203,9 +203,9 @@ export async function createTask(task: Omit<Task, 'id' | 'createdAt'>) {
   });
 }
 
-export async function toggleTaskCompletion(taskId: string, completed: boolean) {
+export async function updateTaskStatus(taskId: string, status: TaskStatus) {
   const taskRef = doc(db, 'tasks', taskId);
-  await updateDoc(taskRef, { completed });
+  await updateDoc(taskRef, { status });
 }
 
 export type UserNode = AppUser & { children: UserNode[] };

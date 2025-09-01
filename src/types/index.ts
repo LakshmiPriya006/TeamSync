@@ -43,6 +43,8 @@ export interface AppUser {
   joinedAt?: Timestamp;
 }
 
+export type TaskStatus = 'not-started' | 'in-progress' | 'completed';
+
 export interface Task {
   id: string;
   title: string;
@@ -50,7 +52,7 @@ export interface Task {
   assignedTo: string;
   assignedBy: string; // managerId or self-uid for personal tasks
   isPersonal: boolean;
-  completed: boolean;
+  status: TaskStatus;
   createdAt: Timestamp;
   dueDate?: Timestamp;
 }
