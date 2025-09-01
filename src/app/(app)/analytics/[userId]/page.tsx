@@ -51,7 +51,7 @@ export default function AnalyticsPage() {
   const [viewingUser, setViewingUser] = useState<AppUser | null>(null);
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
   const [teamAnalyticsData, setTeamAnalyticsData] = useState<TeamAnalyticsData[]>([]);
-  const [timeFilter, setTimeFilter] = useState<TimeFilter>('30d');
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('7d');
   const [loading, setLoading] = useState(true);
   const [loadingFilter, setLoadingFilter] = useState(false);
   const [error, setError] = useState<string | null>(null);
