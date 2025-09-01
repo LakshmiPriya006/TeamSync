@@ -1,9 +1,17 @@
 
 'use server';
 
-import { getUser as getUserFromDb, updateUser as updateUserInDb, serializeUser } from '@/lib/data';
+import { getUser as getUserFromDb, updateUser as updateUserInDb } from '@/lib/data';
 import { AppUser, SerializableAppUser } from '@/types';
 import { revalidatePath } from 'next/cache';
+
+// This function needs to be moved out of data.ts to avoid the 'use server' conflict
+function serializeUser(user: AppUser): SerializableAppUser {
+    return {
+        ...user,
+        joinedAt: user.joinedAt?.toDate().toISOString(),
+    }
+}
 
 export async function getUserAction(uid: string): Promise<{user: SerializableAppUser | null, error?: string}> {
     try {

@@ -25,14 +25,6 @@ function serializeTask(task: Task): SerializableTask {
     };
 }
 
-export function serializeUser(user: AppUser): SerializableAppUser {
-    return {
-        ...user,
-        joinedAt: user.joinedAt?.toDate().toISOString(),
-    }
-}
-
-
 export async function getPendingUsers(): Promise<AppUser[]> {
   const q = query(collection(db, 'users'), where('status', '==', 'pending'));
   const querySnapshot = await getDocs(q);
@@ -40,11 +32,20 @@ export async function getPendingUsers(): Promise<AppUser[]> {
 }
 
 export async function getActiveUsers(): Promise<AppUser[]> {
-  const q = query(collection(db, 'users'), where('status', '==', 'active'));
-  const querySnapshot = await getDocs(q);
+  const q_users = query(collection(db, 'users'), where('status', '==', 'active'));
+  const querySnapshot = await getDocs(q_users);
   const users = querySnapshot.docs.map((doc) => doc.data() as AppUser);
+  
+  const usersWithManagers = await Promise.all(users.map(async (user) => {
+    if (user.managerId) {
+      const manager = await getUser(user.managerId);
+      return { ...user, managerName: manager?.name || '' };
+    }
+    return user;
+  }));
+
   // Sort by name client-side to avoid needing a composite index
-  return users.sort((a, b) => a.name.localeCompare(b.name));
+  return usersWithManagers.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 
