@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { AppUser, Task, roleRanks, UserRole, SerializableTask, SerializableAppUser, TaskStatus } from '@/types';
+import { subDays, isBefore } from 'date-fns';
 
 function serializeTask(task: Task): SerializableTask {
     return {
@@ -231,4 +232,56 @@ export async function getOrganizationHierarchy(): Promise<UserNode[]> {
   });
 
   return roots.sort((a,b) => roleRanks[b.role] - roleRanks[a.role]);
+}
+
+
+export interface AnalyticsData {
+  totalTasks: number;
+  completed: number;
+  inProgress: number;
+  notStarted: number;
+  overdue: number;
+}
+
+export async function getAnalyticsData(userId: string, days: number): Promise<AnalyticsData> {
+  const startDate = subDays(new Date(), days);
+  const q = query(
+    collection(db, 'tasks'),
+    where('assignedTo', '==', userId),
+    where('createdAt', '>=', Timestamp.fromDate(startDate))
+  );
+
+  const querySnapshot = await getDocs(q);
+  const tasks = querySnapshot.docs.map(doc => doc.data() as Task);
+
+  const analytics: AnalyticsData = {
+    totalTasks: tasks.length,
+    completed: 0,
+    inProgress: 0,
+    notStarted: 0,
+    overdue: 0,
+  };
+
+  tasks.forEach(task => {
+    if (task.status === 'completed') {
+      analytics.completed++;
+    } else if (task.status === 'in-progress') {
+      analytics.inProgress++;
+    } else if (task.status === 'not-started') {
+      analytics.notStarted++;
+    }
+
+    // Check for overdue
+    if (task.dueDate && isBefore(task.dueDate.toDate(), new Date()) && task.status !== 'completed') {
+      analytics.overdue++;
+    }
+  });
+
+  return analytics;
+}
+
+export async function getTeamForManager(managerId: string): Promise<AppUser[]> {
+    const q = query(collection(db, 'users'), where('managerId', '==', managerId), where('status', '==', 'active'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => doc.data() as AppUser);
 }
