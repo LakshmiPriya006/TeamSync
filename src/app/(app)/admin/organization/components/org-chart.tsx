@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -10,9 +11,9 @@ function getInitials(name: string) {
 
 function OrgChartNode({ node }: { node: UserNode }) {
     return (
-        <div className="relative flex flex-col items-center">
+        <div className="flex flex-col items-center">
             {/* User Card */}
-            <Card className="min-w-48 shrink-0 z-10">
+            <Card className="min-w-48 shrink-0 z-10 bg-card">
                 <CardContent className="p-3 flex items-center gap-3">
                     <Avatar className="h-12 w-12">
                         <AvatarImage src={node.photoURL ?? ''} />
@@ -27,30 +28,26 @@ function OrgChartNode({ node }: { node: UserNode }) {
 
             {/* Children nodes */}
             {node.children && node.children.length > 0 && (
-                <>
+                <div className="flex flex-col items-center">
                     {/* Vertical line from parent */}
-                    <div className="absolute top-full h-8 w-px bg-border" />
+                    <div className="h-8 w-px bg-border" />
                     
-                    <div className="mt-16 flex justify-center gap-8">
-                        {/* Horizontal Line */}
+                    <div className="relative flex justify-center">
+                        {/* Horizontal Line - only if more than one child */}
                         {node.children.length > 1 && (
-                            <div className="absolute top-16 h-px bg-border"
-                                style={{ 
-                                    left: `calc(50% - (${(node.children.length - 1)} * (12rem / 2)) - (${(node.children.length - 1)} * (2rem / 2)))`,
-                                    right: `calc(50% - (${(node.children.length - 1)} * (12rem / 2)) - (${(node.children.length - 1)} * (2rem / 2)))`
-                                }}
-                            />
+                            <div className="absolute top-0 left-0 right-0 h-px bg-border" />
                         )}
-
-                        {node.children.map((child) => (
-                           <div key={child.uid} className="relative flex flex-col items-center">
-                                {/* Vertical line to child */}
-                                <div className="absolute bottom-full h-8 w-px bg-border" />
-                                <OrgChartNode node={child} />
-                           </div>
-                        ))}
+                        <div className="flex justify-center gap-8">
+                            {node.children.map((child, index) => (
+                               <div key={child.uid} className="relative flex flex-col items-center pt-8">
+                                    {/* Vertical line to child */}
+                                    <div className="absolute top-0 h-8 w-px bg-border" />
+                                    <OrgChartNode node={child} />
+                               </div>
+                            ))}
+                        </div>
                     </div>
-                </>
+                </div>
             )}
         </div>
     );
