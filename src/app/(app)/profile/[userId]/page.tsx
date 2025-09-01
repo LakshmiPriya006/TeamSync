@@ -97,7 +97,7 @@ export default function ProfilePage() {
 
     const canEdit = currentUser?.uid === userId || isAdmin;
 
-    const { control, handleSubmit, reset, setValue, watch } = useForm<ProfileFormValues>({
+    const { control, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ProfileFormValues>({
         resolver: zodResolver(profileSchema),
         defaultValues: {
             name: '',
@@ -265,7 +265,6 @@ export default function ProfilePage() {
                                             control={control}
                                             render={({ field }) => <Input id="name" {...field} disabled={isFormDisabled} />}
                                         />
-                                        {/* @ts-ignore */}
                                         {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
                                     </div>
                                     <div className="space-y-2">
