@@ -111,10 +111,10 @@ export default function ProfilePage() {
             setUser(fetchedUser);
             reset({
                 name: fetchedUser.name,
-                phone: fetchedUser.phone,
+                phone: fetchedUser.phone ?? '',
                 role: fetchedUser.role,
-                gender: fetchedUser.gender,
-                address: fetchedUser.address,
+                gender: fetchedUser.gender ?? 'prefer-not-to-say',
+                address: fetchedUser.address ?? '',
             });
         } catch (error) {
             toast({ variant: 'destructive', title: 'Error', description: 'Failed to load profile data.' });
