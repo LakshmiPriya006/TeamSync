@@ -137,20 +137,20 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
   return (
     <>
       <div className="rounded-md border">
-        <Table>
+        <Table className="table-fixed w-full">
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[300px]">User</TableHead>
-              <TableHead className="min-w-[250px]">Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead style={{ width: '35%' }}>User</TableHead>
+              <TableHead style={{ width: '35%' }}>Email</TableHead>
+              <TableHead style={{ width: '10%' }}>Role</TableHead>
+              <TableHead style={{ width: '20%' }} className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {pendingUsers.length > 0 ? (
               pendingUsers.map((user) => (
                 <TableRow key={user.uid}>
-                  <TableCell className="font-medium">
+                  <TableCell className="font-medium truncate">
                     <div className="flex items-center gap-3">
                       <Avatar>
                         <AvatarImage src={user.photoURL ?? ''} />
@@ -159,7 +159,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                       <span>{user.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell>{user.email}</TableCell>
+                  <TableCell className="truncate">{user.email}</TableCell>
                   <TableCell className="capitalize">{user.role}</TableCell>
                   <TableCell className="text-right space-x-2">
                     <Button size="sm" variant="outline" onClick={() => handleRejectClick(user)}>
