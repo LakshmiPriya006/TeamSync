@@ -58,6 +58,18 @@ export default function SignupPage() {
       return;
     }
 
+    const allowedDomain = '@nxtwave.co.in';
+    const exceptionEmail = 'priya.m.reddy2006@gmail.com';
+
+    if (!email.endsWith(allowedDomain) && email !== exceptionEmail) {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid Email Domain',
+        description: `Please use a company email ending in ${allowedDomain}.`,
+      });
+      return;
+    }
+
     if (password.length < 6) {
       toast({
         variant: 'destructive',
