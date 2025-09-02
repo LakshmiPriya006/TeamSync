@@ -191,6 +191,7 @@ export default function SignupPage() {
             <Input 
               id="password" 
               type={showPassword ? 'text' : 'password'} 
+              placeholder="At least 6 characters"
               required 
               value={password} 
               onChange={(e) => setPassword(e.target.value)} 
