@@ -143,7 +143,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
               <TableHead style={{ width: '25%' }}>User</TableHead>
               <TableHead style={{ width: '30%' }}>Email</TableHead>
               <TableHead style={{ width: '15%' }}>Role</TableHead>
-              <TableHead style={{ width: '30%' }}>Actions</TableHead>
+              <TableHead style={{ width: '30%' }} className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -162,7 +162,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                   <TableCell className="truncate">{user.email}</TableCell>
                   <TableCell className="capitalize">{user.role}</TableCell>
                   <TableCell>
-                    <div className="flex justify-end items-center gap-2">
+                    <div className="flex justify-center items-center gap-2">
                       <Button size="sm" variant="outline" onClick={() => handleRejectClick(user)}>
                           <UserX className="mr-2 h-4 w-4" /> Reject
                       </Button>
