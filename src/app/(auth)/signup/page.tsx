@@ -27,6 +27,17 @@ export default function SignupPage() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const nameRegex = /^[a-zA-Z\s]*$/;
+    if (!name.trim() || !nameRegex.test(name)) {
+        toast({
+            variant: 'destructive',
+            title: 'Invalid Name',
+            description: 'Full Name is required and can only contain letters and spaces.',
+        });
+        return;
+    }
+
     if (password.length < 6) {
       toast({
         variant: 'destructive',
