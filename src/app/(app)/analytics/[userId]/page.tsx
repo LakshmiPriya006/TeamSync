@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth-provider';
 import { getUser } from '@/lib/data';
 import { AppUser } from '@/types';
@@ -10,7 +10,7 @@ import { getAnalyticsAction, getTeamAnalyticsAction } from './actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LineChart, User as UserIcon } from 'lucide-react';
+import { LineChart, User as UserIcon, ArrowLeft } from 'lucide-react';
 import { UserAnalytics, AnalyticsData } from './components/user-analytics';
 import { TeamComparisonAnalytics, TeamAnalyticsData } from './components/team-comparison-analytics';
 import Link from 'next/link';
@@ -47,6 +47,7 @@ function AnalyticsSkeleton() {
 
 export default function AnalyticsPage() {
   const { userId } = useParams();
+  const router = useRouter();
   const { appUser: currentUser, isManager } = useAuth();
   const [viewingUser, setViewingUser] = useState<AppUser | null>(null);
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
@@ -158,6 +159,10 @@ export default function AnalyticsPage() {
     <div className="space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
              <div className="flex items-center gap-4">
+                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => router.back()}>
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">Back</span>
+                </Button>
                 <LineChart className="h-8 w-8 text-primary" />
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">
