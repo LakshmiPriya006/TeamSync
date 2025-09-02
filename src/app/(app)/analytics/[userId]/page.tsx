@@ -157,7 +157,7 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-4">
-        <Button variant="ghost" size="sm" className="w-fit" onClick={() => router.back()}>
+        <Button variant="outline" size="sm" className="w-fit" onClick={() => router.back()}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back
         </Button>
