@@ -52,10 +52,9 @@ export function RejectedUsersList({ users }: { users: SerializableAppUser[] }) {
                       </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Button variant="ghost" size="icon" asChild>
-                      <Link href={`/profile/${user.uid}`} title="View Profile">
-                        <Eye className="h-4 w-4" />
-                        <span className="sr-only">View Profile</span>
+                    <Button variant="ghost" size="sm" asChild>
+                      <Link href={`/profile/${user.uid}`}>
+                        View Profile
                       </Link>
                     </Button>
                   </TableCell>
