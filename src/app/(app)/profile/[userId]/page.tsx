@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getUserAction, updateUserAction } from './actions';
-import { Calendar, Contact, Info, LoaderCircle, Mail, Pencil, Upload, UserCog, Award } from 'lucide-react';
+import { Calendar, Contact, Info, LoaderCircle, Mail, Pencil, Upload, UserCog, Award, X } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -317,7 +317,6 @@ export default function ProfilePage() {
                                                         <SelectItem value="specialist">Specialist</SelectItem>
                                                         <SelectItem value="manager">Manager</SelectItem>
                                                         <SelectItem value="hm">HM</SelectItem>
-                                                        <SelectItem value="hr">HR</SelectItem>
                                                     </SelectContent>
                                                 </Select>
                                             )}

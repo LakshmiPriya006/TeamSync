@@ -8,8 +8,7 @@ export type UserRole =
   | 'specialist'
   | 'executive'
   | 'sr-associate'
-  | 'associate'
-  | 'hr';
+  | 'associate';
 
 export const roleRanks: Record<UserRole, number> = {
   associate: 1,
@@ -18,7 +17,6 @@ export const roleRanks: Record<UserRole, number> = {
   specialist: 4,
   manager: 5,
   hm: 6,
-  hr: 5, // HR can also manage people
   admin: 99, // Admins can manage anyone
 };
 
