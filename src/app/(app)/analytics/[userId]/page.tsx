@@ -157,10 +157,12 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-4">
-        <Button variant="outline" size="sm" className="w-fit" onClick={() => router.back()}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
-        </Button>
+        {!isViewingSelf && (
+            <Button variant="outline" size="sm" className="w-fit" onClick={() => router.back()}>
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back
+            </Button>
+        )}
         <div className="space-y-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
