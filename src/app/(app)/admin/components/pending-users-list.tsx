@@ -143,7 +143,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
               <TableHead style={{ width: '25%' }}>User</TableHead>
               <TableHead style={{ width: '30%' }}>Email</TableHead>
               <TableHead style={{ width: '15%' }}>Role</TableHead>
-              <TableHead style={{ width: '30%' }} className="text-right">Actions</TableHead>
+              <TableHead style={{ width: '30%' }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
