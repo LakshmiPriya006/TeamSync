@@ -19,7 +19,7 @@ export function RejectedUsersList({ users }: { users: SerializableAppUser[] }) {
 
   return (
     <div className="rounded-md border">
-        <Table>
+        <Table className="table-fixed w-full">
           <TableHeader>
             <TableRow>
               <TableHead style={{ width: '25%' }}>User</TableHead>
