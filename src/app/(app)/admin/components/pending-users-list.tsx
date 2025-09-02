@@ -140,9 +140,9 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
         <Table className="table-fixed w-full">
           <TableHeader>
             <TableRow>
-              <TableHead style={{ width: '35%' }}>User</TableHead>
-              <TableHead style={{ width: '35%' }}>Email</TableHead>
-              <TableHead style={{ width: '10%' }}>Role</TableHead>
+              <TableHead style={{ width: '25%' }}>User</TableHead>
+              <TableHead style={{ width: '40%' }}>Email</TableHead>
+              <TableHead style={{ width: '15%' }}>Role</TableHead>
               <TableHead style={{ width: '20%' }} className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -156,7 +156,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                         <AvatarImage src={user.photoURL ?? ''} />
                         <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
                       </Avatar>
-                      <span>{user.name}</span>
+                      <span className="truncate">{user.name}</span>
                     </div>
                   </TableCell>
                   <TableCell className="truncate">{user.email}</TableCell>
