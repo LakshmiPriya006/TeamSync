@@ -1,0 +1,139 @@
+
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { BarChart, Users } from 'lucide-react';
+import { getAllUsersAnalyticsAction } from './actions';
+import { AllUsersAnalyticsData } from '@/lib/data';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import Link from 'next/link';
+
+type TimeFilter = '7d' | '30d' | '90d';
+
+function AnalyticsTable({ data }: { data: AllUsersAnalyticsData[] }) {
+    if (data.length === 0) {
+        return <p className="text-center text-muted-foreground py-8">No user analytics to display for this period.</p>;
+    }
+
+    return (
+        <div className="rounded-md border">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Employee</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead className="text-center">Total Tasks</TableHead>
+                        <TableHead className="text-center">Completed</TableHead>
+                        <TableHead className="text-center">In Progress</TableHead>
+                        <TableHead className="text-center text-destructive">Overdue</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {data.map((user) => (
+                        <TableRow key={user.userId}>
+                            <TableCell className="font-medium">{user.name}</TableCell>
+                            <TableCell className="capitalize text-muted-foreground">{user.role}</TableCell>
+                            <TableCell className="text-center">{user.totalTasks}</TableCell>
+                            <TableCell className="text-center text-green-600">{user.completed}</TableCell>
+                            <TableCell className="text-center text-blue-600">{user.inProgress}</TableCell>
+                            <TableCell className="text-center text-destructive">{user.overdue}</TableCell>
+                            <TableCell className="text-right">
+                                <Button variant="ghost" size="sm" asChild>
+                                    <Link href={`/analytics/${user.userId}`}>View Details</Link>
+                                </Button>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </div>
+    )
+}
+
+
+export default function AdminAnalyticsPage() {
+  const [analyticsData, setAnalyticsData] = useState<AllUsersAnalyticsData[]>([]);
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('7d');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadData() {
+      setLoading(true);
+      setError(null);
+      
+      try {
+        const days = timeFilter === '7d' ? 7 : timeFilter === '30d' ? 30 : 90;
+        const res = await getAllUsersAnalyticsAction(days);
+
+        if (res.success) {
+          setAnalyticsData(res.data);
+        } else {
+          setError(res.error ?? 'Failed to load analytics.');
+        }
+      } catch (e) {
+        setError('An unexpected error occurred.');
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadData();
+  }, [timeFilter]);
+
+
+  return (
+    <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+                <BarChart className="h-8 w-8 text-primary" />
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Company Analytics</h1>
+                    <p className="text-muted-foreground">Global overview of employee task performance.</p>
+                </div>
+            </div>
+             <div className="flex items-center gap-1 p-1 rounded-lg bg-muted">
+                <Button size="sm" variant={timeFilter === '7d' ? 'default' : 'ghost'} onClick={() => setTimeFilter('7d')} disabled={loading}>Last 7 Days</Button>
+                <Button size="sm" variant={timeFilter === '30d' ? 'default' : 'ghost'} onClick={() => setTimeFilter('30d')} disabled={loading}>Last Month</Button>
+                <Button size="sm" variant={timeFilter === '90d' ? 'default' : 'ghost'} onClick={() => setTimeFilter('90d')} disabled={loading}>Last 3 Months</Button>
+            </div>
+        </div>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <Users className="h-5 w-5" />
+                    <span>All Employee Performance</span>
+                </CardTitle>
+                <CardDescription>
+                    A summary of task metrics for all active users in the selected period.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                {loading ? (
+                    <div className="space-y-4">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-64 w-full" />
+                    </div>
+                ) : error ? (
+                    <div className="text-center text-destructive p-4 bg-destructive/10 rounded-md">{error}</div>
+                ) : (
+                    <AnalyticsTable data={analyticsData} />
+                )}
+            </CardContent>
+        </Card>
+    </div>
+  );
+}

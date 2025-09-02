@@ -21,6 +21,7 @@ import {
   User,
   GitMerge,
   LineChart,
+  BarChart,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -54,14 +55,24 @@ export function AppSidebar() {
             </Link>
         </SidebarMenuItem>
         {isAdmin && (
+            <>
             <SidebarMenuItem>
                 <Link href="/admin" passHref>
-                    <SidebarMenuButton isActive={pathname.startsWith('/admin') && !pathname.startsWith('/admin/organization')} tooltip="Admin Dashboard">
+                    <SidebarMenuButton isActive={pathname.startsWith('/admin') && !pathname.startsWith('/admin/organization') && !pathname.startsWith('/admin/analytics')} tooltip="Admin Dashboard">
                     <ShieldCheck />
                     <span>Admin</span>
                     </SidebarMenuButton>
                 </Link>
             </SidebarMenuItem>
+             <SidebarMenuItem>
+                <Link href="/admin/analytics" passHref>
+                    <SidebarMenuButton isActive={pathname.startsWith('/admin/analytics')} tooltip="Company Analytics">
+                    <BarChart />
+                    <span>Company Analytics</span>
+                    </SidebarMenuButton>
+                </Link>
+            </SidebarMenuItem>
+            </>
         )}
         <SidebarMenuItem>
             <Link href="/profiles" passHref>

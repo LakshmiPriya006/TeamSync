@@ -316,8 +316,8 @@ export async function getOrganizationBranchForUser(userId: string): Promise<User
 
     const userNodes = new Map<string, UserNode>();
     allUsersMap.forEach(u => userNodes.set(u.uid, { ...serializeUser(u), children: [] }));
-
-    // Build the full tree structure first
+    
+    // Build the full tree structure first to establish all parent-child relationships
     const roots: UserNode[] = [];
     userNodes.forEach(node => {
         if (node.managerId && userNodes.has(node.managerId)) {
@@ -328,36 +328,30 @@ export async function getOrganizationBranchForUser(userId: string): Promise<User
     });
 
     const currentUserNode = userNodes.get(userId)!;
-    const teamMembers = await getTeamForManager(userId);
 
-    // If the user is a manager (has a team), show their full branch down.
+    // A manager can see their full branch downwards, including their own reporting line.
+    const teamMembers = await getTeamForManager(userId);
     if (teamMembers.length > 0) {
-        // Find the user's root node to return the full branch they belong to
-        let branchRoot = currentUserNode;
-        while (branchRoot.managerId && userNodes.has(branchRoot.managerId)) {
-            const parent = userNodes.get(branchRoot.managerId);
-            if (!parent) break;
-             // Check if the current user is a child of the parent before assigning
-            if (parent.children.some(child => child.uid === branchRoot.uid)) {
-               branchRoot = parent;
+        // Find the user's top-most manager in the hierarchy.
+        let topManager = currentUserNode;
+        const visited = new Set<string>();
+        while (topManager.managerId && userNodes.has(topManager.managerId)) {
+            if(visited.has(topManager.uid)) break; // cycle detection
+            visited.add(topManager.uid);
+            const parent = userNodes.get(topManager.managerId);
+            if (parent) {
+                // Ensure the parent's children array is the one from the fully built tree
+                const originalParent = userNodes.get(parent.uid);
+                if (originalParent) {
+                    topManager = originalParent;
+                } else {
+                    break;
+                }
             } else {
-                // This indicates a potential data inconsistency, break to avoid infinite loop
                 break;
             }
         }
-        
-         // For a manager, we want to show their own reporting line and their team.
-         // Let's find the user's top-most manager in the hierarchy.
-         let topManager = currentUserNode;
-         const visited = new Set<string>();
-         while (topManager.managerId && userNodes.has(topManager.managerId)) {
-            if(visited.has(topManager.uid)) break; // cycle detection
-            visited.add(topManager.uid);
-            topManager = userNodes.get(topManager.managerId)!;
-         }
-
         return [topManager];
-
     } else {
         // For individual contributors, show reporting line up and coworkers.
         const branchNodes = new Map<string, UserNode>();
@@ -365,7 +359,9 @@ export async function getOrganizationBranchForUser(userId: string): Promise<User
         // Add user and their upward chain
         let current: UserNode | undefined = currentUserNode;
         while (current) {
-            branchNodes.set(current.uid, { ...current, children: [] });
+            // We need a fresh copy of the node to avoid modifying the main `userNodes` map
+            const freshNode = { ...userNodes.get(current.uid)!, children: [] };
+            branchNodes.set(current.uid, freshNode);
             current = current.managerId ? userNodes.get(current.managerId) : undefined;
         }
 
@@ -390,4 +386,30 @@ export async function getOrganizationBranchForUser(userId: string): Promise<User
         });
         return branchRoots;
     }
+}
+
+
+export type AllUsersAnalyticsData = (AnalyticsData & {
+  userId: string;
+  name: string;
+  role: UserRole;
+});
+
+export async function getAllUsersAnalytics(days: number): Promise<AllUsersAnalyticsData[]> {
+    const activeUsers = await getActiveUsers();
+    
+    const allAnalytics = await Promise.all(
+        activeUsers.map(async (user) => {
+            if (user.role === 'admin') return null; // Exclude admin from analytics
+            const analytics = await getAnalyticsData(user.uid, days);
+            return {
+                ...analytics,
+                userId: user.uid,
+                name: user.name,
+                role: user.role,
+            };
+        })
+    );
+
+    return allAnalytics.filter(Boolean).sort((a,b) => a.name.localeCompare(b.name)) as AllUsersAnalyticsData[];
 }
