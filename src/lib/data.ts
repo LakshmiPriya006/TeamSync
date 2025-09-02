@@ -40,6 +40,15 @@ export async function getPendingUsers(): Promise<AppUser[]> {
   return querySnapshot.docs.map((doc) => doc.data() as AppUser);
 }
 
+export async function getRejectedUsers(): Promise<SerializableAppUser[]> {
+  const q = query(collection(db, 'users'), where('status', '==', 'rejected'));
+  const querySnapshot = await getDocs(q);
+  const users = querySnapshot.docs.map((doc) => doc.data() as AppUser);
+  return users
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(serializeUser);
+}
+
 export async function getActiveUsers(): Promise<SerializableAppUser[]> {
   const q_users = query(collection(db, 'users'), where('status', '==', 'active'));
   const querySnapshot = await getDocs(q_users);
@@ -393,6 +402,7 @@ export type AllUsersAnalyticsData = (AnalyticsData & {
   userId: string;
   name: string;
   role: UserRole;
+  notStarted: number;
 });
 
 export async function getAllUsersAnalytics(days: number): Promise<AllUsersAnalyticsData[]> {
