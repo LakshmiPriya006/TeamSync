@@ -22,10 +22,10 @@ export function RejectedUsersList({ users }: { users: SerializableAppUser[] }) {
         <Table className="table-fixed w-full">
           <TableHeader>
             <TableRow>
-              <TableHead style={{ width: '30%' }}>User</TableHead>
-              <TableHead style={{ width: '30%' }}>Email</TableHead>
-              <TableHead style={{ width: '25%' }}>Rejection Reason</TableHead>
-              <TableHead style={{ width: '15%' }} className="text-center">Actions</TableHead>
+              <TableHead style={{ width: '25%' }}>User</TableHead>
+              <TableHead style={{ width: '25%' }}>Email</TableHead>
+              <TableHead style={{ width: '30%' }}>Rejection Reason</TableHead>
+              <TableHead style={{ width: '20%' }} className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
