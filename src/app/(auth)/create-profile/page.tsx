@@ -28,6 +28,7 @@ export default function CreateProfilePage() {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [phone, setPhone] = useState('');
+    const [phoneError, setPhoneError] = useState('');
     const [gender, setGender] = useState('');
     const [address, setAddress] = useState('');
     const [photoURL, setPhotoURL] = useState<string | null>(null);
@@ -43,6 +44,20 @@ export default function CreateProfilePage() {
             router.replace('/dashboard');
         }
     }, [appUser, authLoading, router]);
+
+    const validatePhone = (number: string) => {
+        const phoneRegex = /^\d{10}$/;
+        if (number && !phoneRegex.test(number)) {
+            setPhoneError('Phone number must be 10 digits.');
+            return false;
+        }
+        setPhoneError('');
+        return true;
+    };
+    
+    const handlePhoneBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+        validatePhone(e.target.value);
+    }
     
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -69,12 +84,22 @@ export default function CreateProfilePage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!appUser) return;
+        
+        if (!validatePhone(phone)) {
+            toast({
+                variant: 'destructive',
+                title: 'Invalid Phone Number',
+                description: 'Please enter a valid 10-digit phone number.',
+            });
+            return;
+        }
+
         setIsLoading(true);
 
         try {
             const userRef = doc(db, 'users', appUser.uid);
             await updateDoc(userRef, {
-                phone,
+                phone: phone ? `+91${phone}` : '',
                 gender,
                 address,
                 photoURL: photoURL ?? appUser.photoURL,
@@ -130,7 +155,18 @@ export default function CreateProfilePage() {
                     <div className="grid sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="phone">Phone Number</Label>
-                            <Input id="phone" placeholder="+1 234 567 890" value={phone} onChange={e => setPhone(e.target.value)} />
+                            <div className="flex items-center gap-2">
+                                <Input value="+91" disabled className="w-16 bg-muted text-center font-medium"/>
+                                <Input 
+                                    id="phone" 
+                                    placeholder="98765 43210" 
+                                    value={phone} 
+                                    onChange={e => setPhone(e.target.value)} 
+                                    onBlur={handlePhoneBlur}
+                                    maxLength={10}
+                                />
+                            </div>
+                             {phoneError && <p className="text-sm text-destructive">{phoneError}</p>}
                         </div>
                          <div className="space-y-2">
                             <Label htmlFor="gender">Gender</Label>
