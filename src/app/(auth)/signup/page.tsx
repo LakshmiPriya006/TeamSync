@@ -46,18 +46,16 @@ export default function SignupPage() {
         name,
         email: user.email,
         role: role,
-        status: 'pending',
+        status: 'incomplete', // New status
         skills: [],
         photoURL: user.photoURL,
         managerId: null,
         joinedAt: Timestamp.now(),
       });
 
-      toast({
-        title: 'Registration Successful',
-        description: 'Your account has been created and is pending approval from an administrator.',
-      });
-      router.push('/pending-approval');
+      // Redirect to the new create-profile page
+      router.push('/create-profile');
+
     } catch (error: any) {
       console.error(error);
       toast({

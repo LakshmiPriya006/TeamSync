@@ -1,3 +1,4 @@
+
 import type { Timestamp } from 'firebase/firestore';
 
 export type UserRole =
@@ -21,7 +22,7 @@ export const roleRanks: Record<UserRole, number> = {
   admin: 99, // Admins can manage anyone
 };
 
-export type UserStatus = 'pending' | 'active' | 'inactive' | 'rejected';
+export type UserStatus = 'pending' | 'active' | 'inactive' | 'rejected' | 'incomplete';
 
 export interface AppUser {
   uid: string;

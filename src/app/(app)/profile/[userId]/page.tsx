@@ -17,9 +17,11 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getUserAction, updateUserAction } from './actions';
-import { Calendar, Contact, Info, LoaderCircle, Mail, Pencil, Upload, UserCog } from 'lucide-react';
+import { Calendar, Contact, Info, LoaderCircle, Mail, Pencil, Upload, UserCog, Award } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { format } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
@@ -32,6 +34,7 @@ const profileSchema = z.object({
   gender: z.enum(['male', 'female', 'other', 'prefer-not-to-say']).optional(),
   address: z.string().optional(),
   photoURL: z.string().optional(),
+  skills: z.array(z.string()).optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -106,11 +109,14 @@ export default function ProfilePage() {
             gender: 'prefer-not-to-say',
             address: '',
             photoURL: '',
+            skills: [],
         }
     });
     
     const photoURL = watch('photoURL');
-    
+    const skills = watch('skills') || [];
+    const [currentSkill, setCurrentSkill] = useState('');
+
     const getFormValues = (fetchedUser: SerializableAppUser) => {
         return {
             name: fetchedUser.name,
@@ -119,6 +125,7 @@ export default function ProfilePage() {
             gender: fetchedUser.gender ?? 'prefer-not-to-say',
             address: fetchedUser.address ?? '',
             photoURL: fetchedUser.photoURL ?? '',
+            skills: fetchedUser.skills ?? [],
         }
     }
 
@@ -168,6 +175,17 @@ export default function ProfilePage() {
         setIsEditing(false);
     }
 
+    const handleAddSkill = () => {
+        if (currentSkill && !skills.includes(currentSkill)) {
+            setValue('skills', [...skills, currentSkill], { shouldDirty: true });
+            setCurrentSkill('');
+        }
+    };
+
+    const handleRemoveSkill = (skillToRemove: string) => {
+        setValue('skills', skills.filter(skill => skill !== skillToRemove), { shouldDirty: true });
+    };
+
     if (loading) {
         return (
             <div className="space-y-6">
@@ -204,7 +222,7 @@ export default function ProfilePage() {
                 <div className="grid md:grid-cols-3 gap-8">
                     <div className="md:col-span-1 space-y-6">
                         <PhotoUploadCard 
-                            user={{...user, photoURL: photoURL ?? user.photoURL}} 
+                            user={{...user, name: watch('name'), photoURL: photoURL ?? user.photoURL}} 
                             onPhotoChange={(newPhotoURL) => {
                                 setValue('photoURL', newPhotoURL, { shouldDirty: true });
                                 if(!isEditing) setIsEditing(true);
@@ -332,6 +350,41 @@ export default function ProfilePage() {
                                         render={({ field }) => <Textarea id="address" {...field} placeholder="123 Main St, Anytown, USA" className="min-h-[100px]" disabled={isFormDisabled} />}
                                     />
                                 </div>
+                                <Separator />
+                                <div className="space-y-4">
+                                    <Label className="flex items-center gap-2">
+                                        <Award className="h-5 w-5 text-primary"/>
+                                        <span className="text-base font-medium">Skills</span>
+                                    </Label>
+                                    {isFormDisabled && skills.length === 0 && (
+                                        <p className="text-sm text-muted-foreground">No skills have been added yet.</p>
+                                    )}
+                                    <div className="flex flex-wrap gap-2">
+                                        {skills.map((skill) => (
+                                             <Badge key={skill} variant="secondary" className="pl-3 pr-1 py-1 text-sm">
+                                                {skill}
+                                                {!isFormDisabled && (
+                                                    <button type="button" onClick={() => handleRemoveSkill(skill)} className="ml-2 rounded-full hover:bg-background p-0.5">
+                                                        <X className="h-3 w-3" />
+                                                    </button>
+                                                )}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                    {!isFormDisabled && (
+                                        <div className="flex items-center gap-2">
+                                            <Input 
+                                                value={currentSkill}
+                                                onChange={(e) => setCurrentSkill(e.target.value)}
+                                                onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); handleAddSkill();}}}
+                                                placeholder="Add a new skill..."
+                                                disabled={isFormDisabled}
+                                            />
+                                            <Button type="button" variant="outline" onClick={handleAddSkill} disabled={isFormDisabled}>Add Skill</Button>
+                                        </div>
+                                    )}
+                                </div>
+
                             </CardContent>
                            {isEditing && canEdit && (
                              <CardFooter className="justify-end gap-2">

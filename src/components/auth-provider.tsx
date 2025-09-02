@@ -75,7 +75,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup');
     const isAdminLogin = pathname.startsWith('/admin/login');
     const isAdminPage = pathname.startsWith('/admin');
-    const isPublicPage = isAuthPage || isAdminLogin || pathname === '/' || pathname === '/pending-approval' || pathname === '/rejected';
+    const isPublicPage = isAuthPage || isAdminLogin || pathname === '/' || pathname === '/pending-approval' || pathname === '/rejected' || pathname === '/create-profile';
     const isAppPage = !isPublicPage;
     
     if (!user) {
@@ -86,7 +86,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       // Logged in
       if (appUser) {
-        if (appUser.status === 'pending' && pathname !== '/pending-approval') {
+        if (appUser.status === 'incomplete' && pathname !== '/create-profile') {
+          router.replace('/create-profile');
+        } else if (appUser.status === 'pending' && pathname !== '/pending-approval') {
             router.replace('/pending-approval');
         } else if (appUser.status === 'rejected' && pathname !== '/rejected') {
             router.replace('/rejected');
@@ -95,7 +97,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (!isAdminUser && isAdminPage) {
                 router.replace('/dashboard');
             }
-            if (isAuthPage || pathname === '/') {
+            if (isAuthPage || pathname === '/' || pathname === '/create-profile') {
                 router.replace('/dashboard');
             }
         }
