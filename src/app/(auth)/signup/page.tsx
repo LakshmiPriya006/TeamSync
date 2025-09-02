@@ -23,6 +23,7 @@ export default function SignupPage() {
   const [role, setRole] = useState<UserRole>('associate');
   const [isLoading, setIsLoading] = useState(false);
   const [nameError, setNameError] = useState('');
+  const [emailError, setEmailError] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -39,33 +40,41 @@ export default function SignupPage() {
     setNameError('');
     return true;
   };
+  
+  const validateEmail = (value: string) => {
+    const allowedDomain = '@nxtwave.co.in';
+    const exceptionEmail = 'priya.m.reddy2006@gmail.com';
+    if (!value) {
+        setEmailError('Email is required.');
+        return false;
+    }
+    if (!value.endsWith(allowedDomain) && value !== exceptionEmail) {
+      setEmailError(`Please use a company email ending in ${allowedDomain}.`);
+      return false;
+    }
+    setEmailError('');
+    return true;
+  }
 
   const handleNameBlur = () => {
     validateName(name);
   };
+  
+  const handleEmailBlur = () => {
+    validateEmail(email);
+  }
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validateName(name)) {
-      // The toast is redundant if the inline error is shown,
-      // but we keep it as a fallback.
+    const isNameValid = validateName(name);
+    const isEmailValid = validateEmail(email);
+
+    if (!isNameValid || !isEmailValid) {
       toast({
         variant: 'destructive',
-        title: 'Invalid Name',
-        description: nameError,
-      });
-      return;
-    }
-
-    const allowedDomain = '@nxtwave.co.in';
-    const exceptionEmail = 'priya.m.reddy2006@gmail.com';
-
-    if (!email.endsWith(allowedDomain) && email !== exceptionEmail) {
-      toast({
-        variant: 'destructive',
-        title: 'Invalid Email Domain',
-        description: `Please use a company email ending in ${allowedDomain}.`,
+        title: 'Invalid Information',
+        description: "Please correct the errors before submitting.",
       });
       return;
     }
@@ -83,20 +92,18 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Create user document in Firestore with 'pending' status
       await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         name,
         email: user.email,
         role: role,
-        status: 'incomplete', // New status
+        status: 'incomplete',
         skills: [],
         photoURL: user.photoURL,
         managerId: null,
         joinedAt: Timestamp.now(),
       });
 
-      // Redirect to the new create-profile page
       router.push('/create-profile');
 
     } catch (error: any) {
@@ -140,7 +147,22 @@ export default function SignupPage() {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} />
+            <Input 
+                id="email" 
+                type="email" 
+                placeholder="m@example.com" 
+                required value={email} 
+                onChange={(e) => {
+                    setEmail(e.target.value)
+                    if (emailError) {
+                        validateEmail(e.target.value);
+                    }
+                }} 
+                onBlur={handleEmailBlur}
+                disabled={isLoading}
+                aria-invalid={!!emailError}
+            />
+            {emailError && <p className="text-sm text-destructive">{emailError}</p>}
           </div>
            <div className="grid gap-2">
             <Label htmlFor="role">Role</Label>
