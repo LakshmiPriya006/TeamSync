@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { BarChart, Users } from 'lucide-react';
 import { getAllUsersAnalyticsAction } from './actions';
-import { AllUsersAnalyticsData } from '@/lib/data';
+import { AllUsersAnalyticsData, UserRole } from '@/lib/data';
 import {
   Table,
   TableBody,
@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import Link from 'next/link';
+import { RoleComparisonChart, RoleAnalyticsData } from './components/role-comparison-chart';
 
 type TimeFilter = '7d' | '30d' | '90d';
 
@@ -64,6 +65,7 @@ function AnalyticsTable({ data }: { data: AllUsersAnalyticsData[] }) {
 
 export default function AdminAnalyticsPage() {
   const [analyticsData, setAnalyticsData] = useState<AllUsersAnalyticsData[]>([]);
+  const [roleAnalyticsData, setRoleAnalyticsData] = useState<RoleAnalyticsData[]>([]);
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('7d');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +81,20 @@ export default function AdminAnalyticsPage() {
 
         if (res.success) {
           setAnalyticsData(res.data);
+          
+          // Process data for role comparison chart
+          const roleData = res.data.reduce((acc, user) => {
+            if (!acc[user.role]) {
+              acc[user.role] = { role: user.role, completed: 0, inProgress: 0, notStarted: 0 };
+            }
+            acc[user.role].completed += user.completed;
+            acc[user.role].inProgress += user.inProgress;
+            acc[user.role].notStarted += user.notStarted;
+            return acc;
+          }, {} as Record<UserRole, RoleAnalyticsData>);
+          
+          setRoleAnalyticsData(Object.values(roleData));
+
         } else {
           setError(res.error ?? 'Failed to load analytics.');
         }
@@ -111,6 +127,27 @@ export default function AdminAnalyticsPage() {
             </div>
         </div>
         
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <BarChart className="h-5 w-5" />
+                    <span>Company-Wide Performance</span>
+                </CardTitle>
+                <CardDescription>
+                    A summary of task statuses aggregated by role.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                 {loading ? (
+                    <Skeleton className="h-80 w-full" />
+                ) : error ? (
+                    <div className="text-center text-destructive p-4 bg-destructive/10 rounded-md">{error}</div>
+                ) : (
+                    <RoleComparisonChart data={roleAnalyticsData} />
+                )}
+            </CardContent>
+        </Card>
+
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
