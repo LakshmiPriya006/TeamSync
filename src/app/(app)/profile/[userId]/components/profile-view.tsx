@@ -16,11 +16,12 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getUserAction, updateUserAction } from '../actions';
-import { Calendar, Contact, Info, LoaderCircle, Mail, Pencil, Upload, UserCog, Award, X } from 'lucide-react';
+import { Calendar, Contact, Info, LoaderCircle, Mail, Pencil, Upload, UserCog, Award, X, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { useRouter } from 'next/navigation';
 
 function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
@@ -91,6 +92,7 @@ function PhotoUploadCard({
 export function ProfileView({ userId }: { userId: string }) {
     const { toast } = useToast();
     const { appUser: currentUser } = useAuth();
+    const router = useRouter();
     const [user, setUser] = useState<SerializableAppUser | null>(null);
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -205,17 +207,22 @@ export function ProfileView({ userId }: { userId: string }) {
         return <p>User not found.</p>;
     }
     
-    // An admin should not be able to edit other user profiles.
-    const isFormDisabled = !isEditing || !canEdit || (currentUser?.role === 'admin' && currentUser?.uid !== userId);
+    const isFormDisabled = !isEditing || !canEdit;
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center gap-4">
-                <UserCog className="h-8 w-8 text-primary" />
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">User Profile</h1>
-                    <p className="text-muted-foreground">View and manage user details and settings.</p>
+             <div className="flex justify-between items-center">
+                <div className="flex items-center gap-4">
+                    <UserCog className="h-8 w-8 text-primary" />
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">User Profile</h1>
+                        <p className="text-muted-foreground">View and manage user details and settings.</p>
+                    </div>
                 </div>
+                 <Button variant="outline" onClick={() => router.back()}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back
+                </Button>
             </div>
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="grid md:grid-cols-3 gap-8">
