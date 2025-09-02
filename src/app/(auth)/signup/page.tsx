@@ -22,20 +22,40 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserRole>('associate');
   const [isLoading, setIsLoading] = useState(false);
+  const [nameError, setNameError] = useState('');
   const router = useRouter();
   const { toast } = useToast();
+
+  const validateName = (value: string) => {
+    const nameRegex = /^[a-zA-Z\s]*$/;
+    if (!value.trim()) {
+      setNameError('Full Name is required.');
+      return false;
+    }
+    if (!nameRegex.test(value)) {
+      setNameError('Full Name can only contain letters and spaces.');
+      return false;
+    }
+    setNameError('');
+    return true;
+  };
+
+  const handleNameBlur = () => {
+    validateName(name);
+  };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const nameRegex = /^[a-zA-Z\s]*$/;
-    if (!name.trim() || !nameRegex.test(name)) {
-        toast({
-            variant: 'destructive',
-            title: 'Invalid Name',
-            description: 'Full Name is required and can only contain letters and spaces.',
-        });
-        return;
+    if (!validateName(name)) {
+      // The toast is redundant if the inline error is shown,
+      // but we keep it as a fallback.
+      toast({
+        variant: 'destructive',
+        title: 'Invalid Name',
+        description: nameError,
+      });
+      return;
     }
 
     if (password.length < 6) {
@@ -89,7 +109,22 @@ export default function SignupPage() {
         <form onSubmit={handleSignup} className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="full-name">Full Name</Label>
-            <Input id="full-name" placeholder="John Doe" required value={name} onChange={(e) => setName(e.target.value)} disabled={isLoading} />
+            <Input 
+              id="full-name" 
+              placeholder="John Doe" 
+              required 
+              value={name} 
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError) {
+                  validateName(e.target.value);
+                }
+              }}
+              onBlur={handleNameBlur}
+              disabled={isLoading} 
+              aria-invalid={!!nameError}
+            />
+            {nameError && <p className="text-sm text-destructive">{nameError}</p>}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
