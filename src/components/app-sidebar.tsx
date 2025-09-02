@@ -85,7 +85,7 @@ export function AppSidebar() {
         )}
         <SidebarMenuItem>
             <Link href="/profiles" passHref>
-            <SidebarMenuButton isActive={pathname === ('/profiles')} tooltip="Profiles">
+            <SidebarMenuButton isActive={pathname.startsWith('/profiles')} tooltip="Profiles">
                 <Users />
                 <span>Profiles</span>
             </SidebarMenuButton>
@@ -101,9 +101,9 @@ export function AppSidebar() {
         </SidebarMenuItem>
         <SidebarMenuItem>
             <Link href={`/analytics/${appUser?.uid}`} passHref>
-                <SidebarMenuButton isActive={pathname === `/analytics/${appUser?.uid}`} tooltip="Analytics">
+                <SidebarMenuButton isActive={pathname === `/analytics/${appUser?.uid}`} tooltip="My Analytics">
                 <LineChart />
-                <span>Analytics</span>
+                <span>My Analytics</span>
                 </SidebarMenuButton>
             </Link>
         </SidebarMenuItem>
