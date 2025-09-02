@@ -27,6 +27,14 @@ export async function getUserAction(uid: string): Promise<{user: SerializableApp
 }
 
 export async function updateUserAction(uid: string, data: Partial<AppUser>): Promise<{success: boolean, error?: string}> {
+    // Admins cannot have their role changed from the UI.
+    if(data.role === 'admin') {
+        const user = await getUserFromDb(uid);
+        if(user?.role !== 'admin') {
+            delete data.role;
+        }
+    }
+
     try {
         await updateUserInDb(uid, data);
         revalidatePath(`/profile/${uid}`);
@@ -38,3 +46,5 @@ export async function updateUserAction(uid: string, data: Partial<AppUser>): Pro
         return { success: false, error: 'Failed to update profile.' };
     }
 }
+
+    

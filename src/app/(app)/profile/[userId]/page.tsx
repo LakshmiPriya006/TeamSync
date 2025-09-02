@@ -92,13 +92,13 @@ function PhotoUploadCard({
 export default function ProfilePage() {
     const { userId } = useParams();
     const { toast } = useToast();
-    const { appUser: currentUser, isAdmin } = useAuth();
+    const { appUser: currentUser } = useAuth();
     const [user, setUser] = useState<SerializableAppUser | null>(null);
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
 
-    const canEdit = currentUser?.uid === userId || isAdmin;
+    const canEdit = currentUser?.uid === userId;
 
     const { control, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ProfileFormValues>({
         resolver: zodResolver(profileSchema),
@@ -401,3 +401,5 @@ export default function ProfilePage() {
         </div>
     );
 }
+
+    
