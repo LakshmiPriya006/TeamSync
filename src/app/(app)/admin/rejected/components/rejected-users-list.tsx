@@ -5,7 +5,7 @@ import { SerializableAppUser } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import Link from 'next/link';
 
 function getInitials(name: string) {
@@ -23,8 +23,8 @@ export function RejectedUsersList({ users }: { users: SerializableAppUser[] }) {
           <TableHeader>
             <TableRow>
               <TableHead style={{ width: '25%' }}>User</TableHead>
-              <TableHead style={{ width: '25%' }}>Email</TableHead>
-              <TableHead style={{ width: '30%' }}>Rejection Reason</TableHead>
+              <TableHead style={{ width: '30%' }}>Email</TableHead>
+              <TableHead style={{ width: '25%' }}>Rejection Reason</TableHead>
               <TableHead style={{ width: '20%' }} className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -52,7 +52,7 @@ export function RejectedUsersList({ users }: { users: SerializableAppUser[] }) {
                       </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Button variant="ghost" size="sm" asChild>
+                    <Button size="sm" asChild>
                       <Link href={`/profile/${user.uid}`}>
                         View Profile
                       </Link>
