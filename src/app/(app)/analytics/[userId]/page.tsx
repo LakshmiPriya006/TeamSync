@@ -156,84 +156,86 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-             <div className="flex items-center gap-4">
-                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => router.back()}>
-                    <ArrowLeft className="h-4 w-4" />
-                    <span className="sr-only">Back</span>
-                </Button>
-                <LineChart className="h-8 w-8 text-primary" />
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">
-                        {isViewingSelf ? "My Analytics" : `${viewingUser.name}'s Analytics`}
-                    </h1>
-                    <p className="text-muted-foreground">Performance insights and task overview.</p>
+    <div className="space-y-4">
+        <Button variant="ghost" size="sm" className="w-fit" onClick={() => router.back()}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back
+        </Button>
+        <div className="space-y-8">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                    <LineChart className="h-8 w-8 text-primary" />
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            {isViewingSelf ? "My Analytics" : `${viewingUser.name}'s Analytics`}
+                        </h1>
+                        <p className="text-muted-foreground">Performance insights and task overview.</p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-muted">
+                    <Button size="sm" variant={timeFilter === '7d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('7d')}>Last 7 Days</Button>
+                    <Button size="sm" variant={timeFilter === '30d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('30d')}>Last Month</Button>
+                    <Button size="sm" variant={timeFilter === '90d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('90d')}>Last 3 Months</Button>
                 </div>
             </div>
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-muted">
-                <Button size="sm" variant={timeFilter === '7d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('7d')}>Last 7 Days</Button>
-                <Button size="sm" variant={timeFilter === '30d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('30d')}>Last Month</Button>
-                <Button size="sm" variant={timeFilter === '90d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('90d')}>Last 3 Months</Button>
-            </div>
-        </div>
-        
-        {error && loadingFilter && <div className="text-center text-destructive p-4 bg-destructive/10 rounded-md">{error}</div>}
+            
+            {error && loadingFilter && <div className="text-center text-destructive p-4 bg-destructive/10 rounded-md">{error}</div>}
 
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <UserIcon className="h-5 w-5" />
-                    <span>Individual Performance</span>
-                </CardTitle>
-                <CardDescription>
-                    A summary of tasks for {isViewingSelf ? 'you' : viewingUser.name} for the selected period.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                {loadingFilter ? <UserAnalytics.Skeleton /> : (
-                    analyticsData ? <UserAnalytics data={analyticsData} /> : <p>No analytics data available.</p>
-                )}
-            </CardContent>
-        </Card>
-        
-        {isManager && isViewingSelf && (
             <Card>
                 <CardHeader>
-                    <CardTitle>Team Comparison</CardTitle>
-                    <CardDescription>Compare task performance across your direct reports.</CardDescription>
+                    <CardTitle className="flex items-center gap-2">
+                        <UserIcon className="h-5 w-5" />
+                        <span>Individual Performance</span>
+                    </CardTitle>
+                    <CardDescription>
+                        A summary of tasks for {isViewingSelf ? 'you' : viewingUser.name} for the selected period.
+                    </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                    {loadingFilter ? <TeamComparisonAnalytics.Skeleton /> : (
-                      teamAnalyticsData.length > 0 ? (
-                        <>
-                            <TeamComparisonAnalytics data={teamAnalyticsData} />
-                             <div>
-                                <h4 className="font-semibold mb-2">View Individual Analytics</h4>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                                    {team.map(member => (
-                                        <Link key={member.uid} href={`/analytics/${member.uid}`}>
-                                            <div className="flex items-center gap-3 p-3 rounded-md hover:bg-accent transition-colors border">
-                                                <Avatar>
-                                                    <AvatarImage src={member.photoURL ?? ''} />
-                                                    <AvatarFallback>{getInitials(member.name)}</AvatarFallback>
-                                                </Avatar>
-                                                <div>
-                                                    <p className="font-medium text-sm">{member.name}</p>
-                                                    <p className="text-xs text-muted-foreground capitalize">{member.role}</p>
-                                                </div>
-                                            </div>
-                                        </Link>
-                                    ))}
-                                </div>
-                            </div>
-                        </>
-                      ) : <p>No team data available to compare.</p>
+                <CardContent>
+                    {loadingFilter ? <UserAnalytics.Skeleton /> : (
+                        analyticsData ? <UserAnalytics data={analyticsData} /> : <p>No analytics data available.</p>
                     )}
-                   
                 </CardContent>
             </Card>
-        )}
+            
+            {isManager && isViewingSelf && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Team Comparison</CardTitle>
+                        <CardDescription>Compare task performance across your direct reports.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        {loadingFilter ? <TeamComparisonAnalytics.Skeleton /> : (
+                        teamAnalyticsData.length > 0 ? (
+                            <>
+                                <TeamComparisonAnalytics data={teamAnalyticsData} />
+                                <div>
+                                    <h4 className="font-semibold mb-2">View Individual Analytics</h4>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                                        {team.map(member => (
+                                            <Link key={member.uid} href={`/analytics/${member.uid}`}>
+                                                <div className="flex items-center gap-3 p-3 rounded-md hover:bg-accent transition-colors border">
+                                                    <Avatar>
+                                                        <AvatarImage src={member.photoURL ?? ''} />
+                                                        <AvatarFallback>{getInitials(member.name)}</AvatarFallback>
+                                                    </Avatar>
+                                                    <div>
+                                                        <p className="font-medium text-sm">{member.name}</p>
+                                                        <p className="text-xs text-muted-foreground capitalize">{member.role}</p>
+                                                    </div>
+                                                </div>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            </>
+                        ) : <p>No team data available to compare.</p>
+                        )}
+                    
+                    </CardContent>
+                </Card>
+            )}
+        </div>
     </div>
   );
 }
