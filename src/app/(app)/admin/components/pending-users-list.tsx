@@ -161,14 +161,16 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                   </TableCell>
                   <TableCell className="truncate">{user.email}</TableCell>
                   <TableCell className="capitalize">{user.role}</TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button size="sm" variant="outline" onClick={() => handleRejectClick(user)}>
-                        <UserX className="mr-2 h-4 w-4" /> Reject
-                    </Button>
-                    <Button size="sm" onClick={() => handleApproveClick(user)} disabled={isLoading && selectedUser?.uid === user.uid}>
-                      {isLoading && selectedUser?.uid === user.uid ? <LoaderCircle className="h-4 w-4 animate-spin"/> : <UserCheck className="mr-2 h-4 w-4" />}
-                      Approve
-                    </Button>
+                  <TableCell>
+                    <div className="flex justify-end items-center gap-2">
+                      <Button size="sm" variant="outline" onClick={() => handleRejectClick(user)}>
+                          <UserX className="mr-2 h-4 w-4" /> Reject
+                      </Button>
+                      <Button size="sm" onClick={() => handleApproveClick(user)} disabled={isLoading && selectedUser?.uid === user.uid}>
+                        {isLoading && selectedUser?.uid === user.uid ? <LoaderCircle className="h-4 w-4 animate-spin"/> : <UserCheck className="mr-2 h-4 w-4" />}
+                        Approve
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
