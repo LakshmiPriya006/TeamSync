@@ -93,7 +93,7 @@ export function AppSidebar() {
         </SidebarMenuItem>
          <SidebarMenuItem>
             <Link href={`/profile/${appUser?.uid}`} passHref>
-            <SidebarMenuButton isActive={pathname.startsWith('/profile/')} tooltip="My Profile">
+            <SidebarMenuButton isActive={pathname === `/profile/${appUser?.uid}`} tooltip="My Profile">
                 <User />
                 <span>My Profile</span>
             </SidebarMenuButton>
