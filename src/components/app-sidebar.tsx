@@ -87,14 +87,16 @@ export function AppSidebar() {
                 </SidebarMenuButton>
             </Link>
         </SidebarMenuItem>
-         <SidebarMenuItem>
-            <Link href="/organization" passHref>
-                <SidebarMenuButton isActive={pathname.startsWith('/organization')} tooltip="My Organization">
-                <GitMerge />
-                <span>My Organization</span>
-                </SidebarMenuButton>
-            </Link>
-        </SidebarMenuItem>
+         {!isAdmin && (
+            <SidebarMenuItem>
+                <Link href="/organization" passHref>
+                    <SidebarMenuButton isActive={pathname.startsWith('/organization')} tooltip="My Organization">
+                    <GitMerge />
+                    <span>My Organization</span>
+                    </SidebarMenuButton>
+                </Link>
+            </SidebarMenuItem>
+        )}
         {isAdmin && (
             <SidebarMenuItem>
                 <Link href="/admin/organization" passHref>
