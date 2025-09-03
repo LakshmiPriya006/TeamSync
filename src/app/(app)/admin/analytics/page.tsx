@@ -58,7 +58,7 @@ function AnalyticsTable({ data }: { data: AllUsersAnalyticsData[] }) {
                             <TableCell className="text-center text-blue-600">{user.inProgress}</TableCell>
                             <TableCell className="text-center text-destructive">{user.overdue}</TableCell>
                             <TableCell className="text-right">
-                                <Button variant="ghost" size="sm" asChild>
+                                <Button variant="outline" size="sm" asChild>
                                     <Link href={`/analytics/${user.userId}`}>View Details</Link>
                                 </Button>
                             </TableCell>
