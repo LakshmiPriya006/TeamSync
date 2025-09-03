@@ -24,7 +24,7 @@ function getInitials(name: string) {
 
 const formatRole = (role: string) => {
     if (role === 'hm') return 'HM';
-    return role.charAt(0).toUpperCase() + role.slice(1);
+    return role.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
 export function RejectedUsersList({ initialUsers }: { initialUsers: SerializableAppUser[] }) {
@@ -104,10 +104,11 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
         <Table className="w-full">
           <TableHeader>
             <TableRow>
-              <TableHead style={{ width: '25%' }}>User</TableHead>
-              <TableHead style={{ width: '25%' }}>Email</TableHead>
+              <TableHead style={{ width: '20%' }}>User</TableHead>
+              <TableHead style={{ width: '20%' }}>Email</TableHead>
+              <TableHead style={{ width: '15%' }}>Role</TableHead>
               <TableHead style={{ width: '25%' }}>Rejection Reason</TableHead>
-              <TableHead style={{ width: '25%' }} className="text-center">Actions</TableHead>
+              <TableHead style={{ width: '20%' }} className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -120,13 +121,11 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
                         <AvatarImage src={user.photoURL ?? ''} />
                         <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
                       </Avatar>
-                      <div>
-                        <p className="truncate">{user.name}</p>
-                        <p className="text-xs text-muted-foreground">{formatRole(user.role)}</p>
-                      </div>
+                       <p className="truncate">{user.name}</p>
                     </div>
                   </TableCell>
                   <TableCell className="truncate">{user.email}</TableCell>
+                  <TableCell className="capitalize">{formatRole(user.role)}</TableCell>
                   <TableCell>
                       <div className="flex items-start gap-2">
                         <Info className="h-4 w-4 text-muted-foreground mt-1 shrink-0" />
@@ -148,7 +147,7 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
+                <TableCell colSpan={5} className="h-24 text-center">
                   No rejected users found.
                 </TableCell>
               </TableRow>
