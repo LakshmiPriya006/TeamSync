@@ -25,7 +25,9 @@ export default async function AdminOrganizationPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6">
-            <OrgChart data={hierarchy} />
+            <div className="overflow-x-auto">
+                <OrgChart data={hierarchy} />
+            </div>
         </CardContent>
       </Card>
     </div>
