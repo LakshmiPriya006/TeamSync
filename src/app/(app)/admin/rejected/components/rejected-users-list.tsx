@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import { SerializableAppUser } from '@/types';
+import { useState, useEffect } from 'react';
+import { Role, SerializableAppUser, UserRole } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,6 +14,8 @@ import { LoaderCircle, Sparkles, UserCheck, Info } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { getRolesAction } from '../../role-hierarchy/actions';
+import { Label } from '@/components/ui/label';
 
 function getInitials(name: string) {
   return name
@@ -35,7 +37,17 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
   const [suggestion, setSuggestion] = useState<{ id: string; reason: string } | null>(null);
   const [managers, setManagers] = useState<SerializableAppUser[]>([]);
   const [selectedManager, setSelectedManager] = useState<string>('');
+  const [allRoles, setAllRoles] = useState<Role[]>([]);
+  const [selectedRole, setSelectedRole] = useState<UserRole | ''>('');
   const { toast } = useToast();
+
+  useEffect(() => {
+    async function fetchRoles() {
+      const { roles } = await getRolesAction();
+      setAllRoles(roles.filter(r => r.id !== 'admin'));
+    }
+    fetchRoles();
+  }, []);
 
   const handleApproveClick = async (user: SerializableAppUser) => {
     setSelectedUser(user);
@@ -43,13 +55,7 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
     setIsApproveDialogOpen(true);
     setSelectedManager('');
     setSuggestion(null);
-
-    // No need to fetch managers for an HM
-    if (user.role === 'hm') {
-        setManagers([]);
-        setIsLoading(false);
-        return;
-    }
+    setSelectedRole(user.role);
 
     const res = await getManagerSuggestionAction(user.uid);
     if (res.success && res.managers) {
@@ -70,19 +76,20 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
   };
 
   const handleFinalizeApproval = async () => {
-    if (!selectedUser) return;
+    if (!selectedUser || !selectedRole) return;
     
-    if (selectedUser.role !== 'hm' && !selectedManager) {
+    if (selectedRole !== 'hm' && !selectedManager) {
         toast({ variant: 'destructive', title: 'Please select a manager.' });
         return;
     }
 
     setIsLoading(true);
-    const managerToAssign = selectedUser.role === 'hm' ? null : selectedManager;
-    const res = await approveUserAction(selectedUser.uid, managerToAssign);
+    const managerToAssign = selectedRole === 'hm' ? null : selectedManager;
+    const res = await approveUserAction(selectedUser.uid, managerToAssign, selectedRole);
 
     if (res.success) {
       toast({
+        variant: 'success',
         title: 'User Approved',
         description: `${selectedUser.name} is now an active member.`,
       });
@@ -97,6 +104,27 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
     }
     setIsLoading(false);
   };
+  
+  const handleRoleChange = async(newRole: UserRole) => {
+    setSelectedRole(newRole);
+    if (!selectedUser) return;
+    
+    setIsLoading(true);
+    // Refetch potential managers if role changes
+    const newUser = {...selectedUser, role: newRole };
+    const res = await getManagerSuggestionAction(newUser.uid);
+    if (res.success && res.managers) {
+      if (res.suggestion) {
+        setSuggestion({ id: res.suggestion.suggestedManagerId, reason: res.suggestion.reason });
+        setSelectedManager(res.suggestion.suggestedManagerId);
+      } else {
+        setSuggestion(null);
+        setSelectedManager('');
+      }
+      setManagers(res.managers);
+    }
+    setIsLoading(false);
+  }
 
   return (
     <>
@@ -162,10 +190,7 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
           <DialogHeader>
             <DialogTitle>Approve {selectedUser?.name}</DialogTitle>
             <DialogDescription>
-              {selectedUser?.role === 'hm' 
-                ? "Approving an HM will make them a top-level user."
-                : "Assign a manager to activate this user account. Managers are shown based on role hierarchy."
-              }
+              You can change the user's role and assign a manager before approving.
             </DialogDescription>
           </DialogHeader>
           {isLoading ? (
@@ -174,13 +199,6 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
             </div>
           ) : (
             <div className="grid gap-6 py-4">
-              {selectedUser?.role === 'hm' ? (
-                 <Button onClick={handleFinalizeApproval} disabled={isLoading} className="mt-4">
-                    {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
-                    Finalize Approval
-                </Button>
-              ) : (
-                <>
                 {suggestion && (
                   <Card className="bg-accent/30 border-accent">
                       <CardContent className="p-4">
@@ -192,42 +210,62 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
                       </CardContent>
                   </Card>
                 )}
+
                 <div className="space-y-2">
-                  <label className="text-sm font-medium" htmlFor="manager-select">Assign Manager</label>
-                  <Select value={selectedManager} onValueChange={setSelectedManager}>
-                    <SelectTrigger id="manager-select" className="w-full">
-                      <SelectValue placeholder="Select a manager" />
+                  <Label htmlFor="role-select">Assign Role</Label>
+                  <Select value={selectedRole} onValueChange={(role) => handleRoleChange(role as UserRole)}>
+                    <SelectTrigger id="role-select" className="w-full">
+                      <SelectValue placeholder="Select a role" />
                     </SelectTrigger>
                     <SelectContent>
-                      {managers.length > 0 ? managers.map((manager) => (
-                        <SelectItem key={manager.uid} value={manager.uid}>
-                          <div className="flex items-center justify-between w-full">
-                              <div className="flex items-center gap-2">
-                                  <span>{manager.name}</span>
-                                  {manager.uid === suggestion?.id && <Badge variant="outline">Suggested</Badge>}
-                              </div>
-                              <span className="text-xs text-muted-foreground capitalize">{manager.role}</span>
-                          </div>
+                      {allRoles.length > 0 ? allRoles.map((role) => (
+                        <SelectItem key={role.id} value={role.id}>
+                          {formatRole(role.name)}
                         </SelectItem>
                       )) : (
-                          <SelectItem value="no-managers" disabled>
-                            No eligible managers found.
+                          <SelectItem value="no-roles" disabled>
+                            No roles found.
                           </SelectItem>
                       )}
                     </SelectContent>
                   </Select>
                 </div>
 
+                {selectedRole && selectedRole !== 'hm' && (
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium" htmlFor="manager-select">Assign Manager</Label>
+                    <Select value={selectedManager} onValueChange={setSelectedManager}>
+                      <SelectTrigger id="manager-select" className="w-full">
+                        <SelectValue placeholder="Select a manager" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {managers.length > 0 ? managers.map((manager) => (
+                          <SelectItem key={manager.uid} value={manager.uid}>
+                            <div className="flex items-center justify-between w-full">
+                                <div className="flex items-center gap-2">
+                                    <span>{manager.name}</span>
+                                    {manager.uid === suggestion?.id && <Badge variant="outline">Suggested</Badge>}
+                                </div>
+                                <span className="text-xs text-muted-foreground capitalize">{formatRole(manager.role)}</span>
+                            </div>
+                          </SelectItem>
+                        )) : (
+                            <SelectItem value="no-managers" disabled>
+                              No eligible managers found.
+                            </SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 <Button 
                   onClick={handleFinalizeApproval} 
-                  disabled={isLoading || !selectedManager} 
+                  disabled={isLoading || !selectedRole || (selectedRole !== 'hm' && !selectedManager)}
                   className="mt-4"
                   >
                   {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
                   Finalize Approval
                 </Button>
-                </>
-              )}
             </div>
           )}
         </DialogContent>

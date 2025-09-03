@@ -1,9 +1,10 @@
 
 'use server';
 
-import { approveUser as approveUserInDb, getPotentialManagers, getUser, rejectUser as rejectUserInDb } from '@/lib/data';
+import { approveUser as approveUserInDb, getPotentialManagers, getUser, rejectUser as rejectUserInDb, updateUser } from '@/lib/data';
 import { revalidatePath } from 'next/cache';
 import { suggestOptimalManager } from '@/ai/flows/suggest-optimal-manager';
+import { UserRole } from '@/types';
 
 export async function getManagerSuggestionAction(newUserUid: string) {
   try {
@@ -16,7 +17,7 @@ export async function getManagerSuggestionAction(newUserUid: string) {
     const availableManagers = managers.map(m => ({
       id: m.uid,
       name: m.name,
-      skills: m.skills,
+      skills: m.skills ?? [],
       teamSize: m.teamSize ?? 0,
     }));
 
@@ -25,7 +26,7 @@ export async function getManagerSuggestionAction(newUserUid: string) {
     
     // AI suggestion for the best fit among the valid managers
     const suggestion = await suggestOptimalManager({
-      newUserSkills: newUser.skills,
+      newUserSkills: newUser.skills ?? [],
       availableManagers,
       teamStructure,
     });
@@ -53,10 +54,14 @@ export async function getManagerSuggestionAction(newUserUid: string) {
   }
 }
 
-export async function approveUserAction(newUserUid: string, managerUid: string | null) {
+export async function approveUserAction(newUserUid: string, managerUid: string | null, newRole?: UserRole) {
     try {
+        if (newRole) {
+          await updateUser(newUserUid, { role: newRole });
+        }
         await approveUserInDb(newUserUid, managerUid);
         revalidatePath('/admin');
+        revalidatePath('/admin/rejected');
         revalidatePath('/profiles');
         
         return { success: true };
