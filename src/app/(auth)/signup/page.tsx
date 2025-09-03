@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
@@ -14,19 +14,41 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { LoaderCircle, Eye, EyeOff } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UserRole } from '@/types';
+import { Role, UserRole } from '@/types';
+import { getRoles } from '@/lib/data';
 
 export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('associate');
+  const [role, setRole] = useState<UserRole | ''>('');
+  const [allRoles, setAllRoles] = useState<Role[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [rolesLoading, setRolesLoading] = useState(true);
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+
+  useEffect(() => {
+    async function fetchRoles() {
+        try {
+            setRolesLoading(true);
+            const fetchedRoles = await getRoles();
+            // Filter out 'admin' role for signup
+            setAllRoles(fetchedRoles.filter(r => r.id !== 'admin'));
+            setRole('associate'); // Default to associate
+        } catch (error) {
+            console.error("Failed to fetch roles:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not load available roles.'})
+        } finally {
+            setRolesLoading(false);
+        }
+    }
+    fetchRoles();
+  }, [toast]);
+
 
   const validateName = (value: string) => {
     const nameRegex = /^[a-zA-Z\s]*$/;
@@ -71,11 +93,11 @@ export default function SignupPage() {
     const isNameValid = validateName(name);
     const isEmailValid = validateEmail(email);
 
-    if (!isNameValid || !isEmailValid) {
+    if (!isNameValid || !isEmailValid || !role) {
       toast({
         variant: 'destructive',
         title: 'Invalid Information',
-        description: "Please correct the errors before submitting.",
+        description: "Please correct the errors and select a role before submitting.",
       });
       return;
     }
@@ -171,17 +193,14 @@ export default function SignupPage() {
           </div>
            <div className="grid gap-2">
             <Label htmlFor="role">Role</Label>
-            <Select value={role} onValueChange={(value) => setRole(value as UserRole)} disabled={isLoading}>
+            <Select value={role} onValueChange={(value) => setRole(value as UserRole)} disabled={isLoading || rolesLoading}>
                 <SelectTrigger id="role">
-                    <SelectValue placeholder="Select a role" />
+                    <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Select a role"} />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="associate">Associate</SelectItem>
-                    <SelectItem value="sr-associate">Sr. Associate</SelectItem>
-                    <SelectItem value="executive">Executive</SelectItem>
-                    <SelectItem value="specialist">Specialist</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="hm">HM</SelectItem>
+                   {allRoles.map(r => (
+                        <SelectItem key={r.id} value={r.id} className="capitalize">{r.name}</SelectItem>
+                   ))}
                 </SelectContent>
             </Select>
           </div>
@@ -207,7 +226,7 @@ export default function SignupPage() {
               <span className="sr-only">{showPassword ? 'Hide password' : 'Show password'}</span>
             </Button>
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" className="w-full" disabled={isLoading || rolesLoading}>
             {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
             Create an account
           </Button>

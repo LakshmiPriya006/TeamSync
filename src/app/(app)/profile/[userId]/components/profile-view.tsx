@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { SerializableAppUser, UserRole } from '@/types';
+import { SerializableAppUser, UserRole, Role } from '@/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getUserAction, updateUserAction } from '../actions';
+import { getRolesAction, getUserAction, updateUserAction } from '../actions';
 import { Calendar, Contact, Info, LoaderCircle, Mail, Pencil, Upload, UserCog, Award, X, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { format } from 'date-fns';
@@ -94,6 +94,7 @@ export function ProfileView({ userId }: { userId: string }) {
     const { appUser: currentUser } = useAuth();
     const router = useRouter();
     const [user, setUser] = useState<SerializableAppUser | null>(null);
+    const [roles, setRoles] = useState<Role[]>([]);
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -114,7 +115,7 @@ export function ProfileView({ userId }: { userId: string }) {
     });
     
     const photoURL = watch('photoURL');
-    const skills = watch('skills') || [];
+    const userSkills = watch('skills') || [];
     const [currentSkill, setCurrentSkill] = useState('');
 
     const getFormValues = (fetchedUser: SerializableAppUser) => {
@@ -133,12 +134,21 @@ export function ProfileView({ userId }: { userId: string }) {
         if (!userId) return;
         try {
             setLoading(true);
-            const { user: fetchedUser, error } = await getUserAction(userId);
-            if (error || !fetchedUser) {
-                toast({ variant: 'destructive', title: 'Error', description: error || 'User not found.' });
+            const [{ user: fetchedUser, error: userError }, { roles: fetchedRoles, error: rolesError }] = await Promise.all([
+                getUserAction(userId),
+                getRolesAction()
+            ]);
+
+            if (userError || !fetchedUser) {
+                toast({ variant: 'destructive', title: 'Error', description: userError || 'User not found.' });
+                return;
+            }
+             if (rolesError || !fetchedRoles) {
+                toast({ variant: 'destructive', title: 'Error', description: rolesError || 'Could not load roles.' });
                 return;
             }
             setUser(fetchedUser);
+            setRoles(fetchedRoles.filter(r => r.id !== 'admin'));
             reset(getFormValues(fetchedUser));
         } catch (error) {
             toast({ variant: 'destructive', title: 'Error', description: 'Failed to load profile data.' });
@@ -176,14 +186,14 @@ export function ProfileView({ userId }: { userId: string }) {
     }
 
     const handleAddSkill = () => {
-        if (currentSkill && !skills.includes(currentSkill)) {
-            setValue('skills', [...skills, currentSkill], { shouldDirty: true });
+        if (currentSkill && !userSkills.includes(currentSkill)) {
+            setValue('skills', [...userSkills, currentSkill], { shouldDirty: true });
             setCurrentSkill('');
         }
     };
 
     const handleRemoveSkill = (skillToRemove: string) => {
-        setValue('skills', skills.filter(skill => skill !== skillToRemove), { shouldDirty: true });
+        setValue('skills', userSkills.filter(skill => skill !== skillToRemove), { shouldDirty: true });
     };
 
     if (loading) {
@@ -317,12 +327,11 @@ export function ProfileView({ userId }: { userId: string }) {
                                                 <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled || user.role === 'admin'}>
                                                     <SelectTrigger id="role"><SelectValue /></SelectTrigger>
                                                     <SelectContent>
-                                                        <SelectItem value="associate">Associate</SelectItem>
-                                                        <SelectItem value="sr-associate">Sr. Associate</SelectItem>
-                                                        <SelectItem value="executive">Executive</SelectItem>
-                                                        <SelectItem value="specialist">Specialist</SelectItem>
-                                                        <SelectItem value="manager">Manager</SelectItem>
-                                                        <SelectItem value="hm">HM</SelectItem>
+                                                        {roles.map(role => (
+                                                            <SelectItem key={role.id} value={role.id} className="capitalize">
+                                                                {role.name}
+                                                            </SelectItem>
+                                                        ))}
                                                     </SelectContent>
                                                 </Select>
                                             )}
@@ -361,11 +370,11 @@ export function ProfileView({ userId }: { userId: string }) {
                                         <Award className="h-5 w-5 text-primary"/>
                                         <span className="text-base font-medium">Skills</span>
                                     </Label>
-                                    {isFormDisabled && skills.length === 0 && (
+                                    {isFormDisabled && userSkills.length === 0 && (
                                         <p className="text-sm text-muted-foreground">No skills have been added yet.</p>
                                     )}
                                     <div className="flex flex-wrap gap-2">
-                                        {skills.map((skill) => (
+                                        {userSkills.map((skill) => (
                                              <Badge key={skill} variant="secondary" className="pl-3 pr-1 py-1 text-sm">
                                                 {skill}
                                                 {!isFormDisabled && (

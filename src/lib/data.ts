@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import {
@@ -14,9 +13,11 @@ import {
   Timestamp,
   orderBy,
   limit,
+  writeBatch,
+  runTransaction,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { AppUser, Task, roleRanks, UserRole, SerializableTask, SerializableAppUser, TaskStatus } from '@/types';
+import { AppUser, Task, UserRole, SerializableTask, SerializableAppUser, TaskStatus, Role, initialRoleRanks } from '@/types';
 import { subDays, isBefore, isAfter, isToday } from 'date-fns';
 
 function serializeTask(task: Task): SerializableTask {
@@ -33,6 +34,66 @@ function serializeUser(user: AppUser): SerializableAppUser {
         joinedAt: user.joinedAt?.toDate().toISOString(),
     }
 }
+
+// --- Role Management ---
+
+export async function getRoles(): Promise<Role[]> {
+    const rolesRef = collection(db, 'roles');
+    const q = query(rolesRef, orderBy('rank', 'desc'));
+    const snapshot = await getDocs(q);
+    
+    // If no roles, seed them from initialRoleRanks
+    if (snapshot.empty) {
+        console.log('No roles found in Firestore, seeding initial roles...');
+        const batch = writeBatch(db);
+        Object.entries(initialRoleRanks).forEach(([name, rank]) => {
+            const roleDoc = doc(rolesRef, name);
+            batch.set(roleDoc, { id: name, name, rank });
+        });
+        await batch.commit();
+        // Re-query after seeding
+        const seededSnapshot = await getDocs(q);
+        return seededSnapshot.docs.map(doc => doc.data() as Role);
+    }
+    
+    return snapshot.docs.map(doc => doc.data() as Role);
+}
+
+export async function addRole(newRoleName: string, aboveRoleId: string): Promise<void> {
+    await runTransaction(db, async (transaction) => {
+        const rolesRef = collection(db, 'roles');
+        const allRolesSnapshot = await getDocs(query(rolesRef));
+        const allRoles = allRolesSnapshot.docs.map(doc => doc.data() as Role);
+        
+        const aboveRole = allRoles.find(r => r.id === aboveRoleId);
+        if (!aboveRole) {
+            throw new Error(`Role with id ${aboveRoleId} not found.`);
+        }
+        
+        const newRank = aboveRole.rank;
+        const newRoleId = newRoleName.toLowerCase().replace(/\s+/g, '-');
+
+        const existingRole = allRoles.find(r => r.id === newRoleId);
+        if (existingRole) {
+            throw new Error(`A role with name "${newRoleName}" already exists.`);
+        }
+
+        // Increment rank of all roles at and above the target rank
+        for (const role of allRoles) {
+            if (role.rank >= newRank) {
+                const roleRef = doc(db, 'roles', role.id);
+                transaction.update(roleRef, { rank: role.rank + 1 });
+            }
+        }
+        
+        // Add the new role
+        const newRoleRef = doc(db, 'roles', newRoleId);
+        transaction.set(newRoleRef, { id: newRoleId, name: newRoleName, rank: newRank });
+    });
+}
+
+
+// --- User Management ---
 
 export async function getPendingUsers(): Promise<AppUser[]> {
   const q = query(collection(db, 'users'), where('status', '==', 'pending'));
@@ -70,6 +131,8 @@ export async function getActiveUsers(): Promise<SerializableAppUser[]> {
 
 
 export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUser[]> {
+  const roles = await getRoles();
+  const roleRanks = Object.fromEntries(roles.map(r => [r.id, r.rank]));
   const newUserRank = roleRanks[newUserRole];
   
   // Get all active users
@@ -79,7 +142,7 @@ export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUs
   
   const potentialManagers = querySnapshot.docs
     .map(doc => doc.data() as AppUser)
-    .filter(user => roleRanks[user.role] > newUserRank); // Filter by rank
+    .filter(user => (roleRanks[user.role] ?? 0) > newUserRank); // Filter by rank
 
   const managerWithTeamSize = await Promise.all(potentialManagers.map(async (manager) => {
     const teamQuery = query(collection(db, 'users'), where('managerId', '==', manager.uid));
@@ -89,7 +152,7 @@ export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUs
   
   // Sort by rank ascending, then by team size ascending
   return managerWithTeamSize.sort((a, b) => {
-    const rankDiff = roleRanks[a.role] - roleRanks[b.role];
+    const rankDiff = (roleRanks[a.role] ?? 0) - (roleRanks[b.role] ?? 0);
     if (rankDiff !== 0) return rankDiff;
     return (a.teamSize ?? 0) - (b.teamSize ?? 0);
   });
@@ -233,6 +296,8 @@ export type UserNode = SerializableAppUser & { children: UserNode[] };
 export async function getOrganizationHierarchy(): Promise<UserNode[]> {
   const users = await getActiveUsers();
   const usersMap = new Map<string, UserNode>();
+  const roles = await getRoles();
+  const roleRanks = Object.fromEntries(roles.map(r => [r.id, r.rank]));
   
   // Initialize map with all users as nodes
   users.forEach(user => {
@@ -250,7 +315,7 @@ export async function getOrganizationHierarchy(): Promise<UserNode[]> {
     }
   });
 
-  return roots.sort((a,b) => roleRanks[b.role] - roleRanks[a.role]);
+  return roots.sort((a,b) => (roleRanks[b.role] ?? 0) - (roleRanks[a.role] ?? 0));
 }
 
 

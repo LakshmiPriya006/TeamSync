@@ -1,8 +1,8 @@
 
 'use server';
 
-import { getUser as getUserFromDb, updateUser as updateUserInDb } from '@/lib/data';
-import { AppUser, SerializableAppUser } from '@/types';
+import { getRoles as getRolesFromDb, getUser as getUserFromDb, updateUser as updateUserInDb } from '@/lib/data';
+import { AppUser, Role, SerializableAppUser } from '@/types';
 import { revalidatePath } from 'next/cache';
 
 // This function needs to be moved out of data.ts to avoid the 'use server' conflict
@@ -26,6 +26,16 @@ export async function getUserAction(uid: string): Promise<{user: SerializableApp
     }
 }
 
+export async function getRolesAction(): Promise<{roles: Role[], error?: string}> {
+    try {
+        const roles = await getRolesFromDb();
+        return { roles };
+    } catch(error) {
+        console.error(error);
+        return { roles: [], error: 'Failed to fetch roles.' };
+    }
+}
+
 export async function updateUserAction(uid: string, data: Partial<AppUser>): Promise<{success: boolean, error?: string}> {
     // Admins cannot have their role changed from the UI.
     if(data.role === 'admin') {
@@ -40,11 +50,10 @@ export async function updateUserAction(uid: string, data: Partial<AppUser>): Pro
         revalidatePath(`/profile/${uid}`);
         revalidatePath('/profiles');
         revalidatePath('/admin/organization');
+        revalidatePath('/admin/role-hierarchy');
         return { success: true };
     } catch (error) {
         console.error(error);
         return { success: false, error: 'Failed to update profile.' };
     }
 }
-
-    

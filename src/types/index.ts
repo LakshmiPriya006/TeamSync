@@ -10,7 +10,9 @@ export type UserRole =
   | 'sr-associate'
   | 'associate';
 
-export const roleRanks: Record<UserRole, number> = {
+// This is now used for initial seeding or as a fallback.
+// The source of truth for ranks will be the 'roles' collection in Firestore.
+export const initialRoleRanks: Record<UserRole, number> = {
   associate: 1,
   'sr-associate': 2,
   executive: 3,
@@ -19,6 +21,12 @@ export const roleRanks: Record<UserRole, number> = {
   hm: 6,
   admin: 99, // Admins can manage anyone
 };
+
+export type Role = {
+  id: string;
+  name: string;
+  rank: number;
+}
 
 export type UserStatus = 'pending' | 'active' | 'inactive' | 'rejected' | 'incomplete';
 
