@@ -23,6 +23,7 @@ import {
   LineChart,
   BarChart,
   UserX,
+  Network,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -78,6 +79,14 @@ export function AppSidebar() {
                     <SidebarMenuButton isActive={pathname.startsWith('/admin/analytics')} tooltip="Company Analytics">
                     <BarChart />
                     <span>Company Analytics</span>
+                    </SidebarMenuButton>
+                </Link>
+            </SidebarMenuItem>
+             <SidebarMenuItem>
+                <Link href="/admin/role-hierarchy" passHref>
+                    <SidebarMenuButton isActive={pathname.startsWith('/admin/role-hierarchy')} tooltip="Role Hierarchy">
+                    <Network />
+                    <span>Role Hierarchy</span>
                     </SidebarMenuButton>
                 </Link>
             </SidebarMenuItem>
