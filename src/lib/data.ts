@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import {
@@ -16,6 +15,7 @@ import {
   limit,
   writeBatch,
   runTransaction,
+  deleteDoc,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { AppUser, Task, UserRole, SerializableTask, SerializableAppUser, TaskStatus, Role, initialRoleRanks } from '@/types';
@@ -90,6 +90,61 @@ export async function addRole(newRoleName: string, aboveRoleId: string): Promise
         // Add the new role
         const newRoleRef = doc(db, 'roles', newRoleId);
         transaction.set(newRoleRef, { id: newRoleId, name: newRoleName, rank: newRank });
+    });
+}
+
+export async function updateRole(roleId: string, newName: string): Promise<void> {
+    const newId = newName.toLowerCase().replace(/\s+/g, '-');
+    if (roleId === newId) {
+        // Only name is changing, not ID.
+        const roleRef = doc(db, 'roles', roleId);
+        await updateDoc(roleRef, { name: newName });
+        return;
+    }
+    // ID is also changing, requires read, set, delete.
+    await runTransaction(db, async (transaction) => {
+        const rolesRef = collection(db, 'roles');
+        const existingNewIdDoc = await transaction.get(doc(rolesRef, newId));
+        if (existingNewIdDoc.exists()) {
+            throw new Error(`A role with the name "${newName}" already exists.`);
+        }
+
+        const oldRoleRef = doc(db, 'roles', roleId);
+        const oldRoleSnap = await transaction.get(oldRoleRef);
+        if (!oldRoleSnap.exists()) {
+            throw new Error('Role to update not found.');
+        }
+        const oldRoleData = oldRoleSnap.data();
+
+        const newRoleRef = doc(db, 'roles', newId);
+        transaction.set(newRoleRef, { ...oldRoleData, id: newId, name: newName });
+        transaction.delete(oldRoleRef);
+    });
+}
+
+export async function deleteRole(roleId: string): Promise<void> {
+    await runTransaction(db, async (transaction) => {
+        const roleToDeleteRef = doc(db, 'roles', roleId);
+        const roleToDeleteSnap = await transaction.get(roleToDeleteRef);
+
+        if (!roleToDeleteSnap.exists()) {
+            throw new Error('Role to delete not found.');
+        }
+
+        const deletedRank = roleToDeleteSnap.data().rank;
+
+        // Delete the role
+        transaction.delete(roleToDeleteRef);
+
+        // Decrement the rank of all roles that were above the deleted one
+        const rolesRef = collection(db, 'roles');
+        const q = query(rolesRef, where('rank', '>', deletedRank));
+        const rolesToUpdateSnapshot = await getDocs(q); // Use getDocs outside transaction for reads if possible, but for consistency we do it inside.
+
+        rolesToUpdateSnapshot.forEach(roleDoc => {
+            const ref = doc(db, 'roles', roleDoc.id);
+            transaction.update(ref, { rank: roleDoc.data().rank - 1 });
+        });
     });
 }
 
