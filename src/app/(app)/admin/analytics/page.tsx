@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BarChart, Users } from 'lucide-react';
+import { BarChart, Users, TableIcon, PieChartIcon } from 'lucide-react';
 import { getAllUsersAnalyticsAction } from './actions';
 import { AllUsersAnalyticsData, UserRole } from '@/lib/data';
 import {
@@ -18,8 +18,10 @@ import {
 } from "@/components/ui/table"
 import Link from 'next/link';
 import { RoleComparisonChart, RoleAnalyticsData } from './components/role-comparison-chart';
+import { CompletionRateChart } from './components/completion-rate-chart';
 
 type TimeFilter = '7d' | '30d' | '90d';
+type ViewMode = 'table' | 'chart';
 
 function AnalyticsTable({ data }: { data: AllUsersAnalyticsData[] }) {
     if (data.length === 0) {
@@ -67,6 +69,7 @@ export default function AdminAnalyticsPage() {
   const [analyticsData, setAnalyticsData] = useState<AllUsersAnalyticsData[]>([]);
   const [roleAnalyticsData, setRoleAnalyticsData] = useState<RoleAnalyticsData[]>([]);
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('7d');
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -149,14 +152,26 @@ export default function AdminAnalyticsPage() {
         </Card>
 
         <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5" />
-                    <span>All Employee Performance</span>
-                </CardTitle>
-                <CardDescription>
-                    A summary of task metrics for all active users in the selected period.
-                </CardDescription>
+            <CardHeader className="flex-row items-center justify-between">
+                <div>
+                    <CardTitle className="flex items-center gap-2">
+                        <Users className="h-5 w-5" />
+                        <span>All Employee Performance</span>
+                    </CardTitle>
+                    <CardDescription>
+                        A summary of task metrics for all active users in the selected period.
+                    </CardDescription>
+                </div>
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-muted">
+                    <Button size="sm" variant={viewMode === 'table' ? 'secondary' : 'ghost'} onClick={() => setViewMode('table')}>
+                        <TableIcon className="mr-2 h-4 w-4" />
+                        Table
+                    </Button>
+                    <Button size="sm" variant={viewMode === 'chart' ? 'secondary' : 'ghost'} onClick={() => setViewMode('chart')}>
+                        <PieChartIcon className="mr-2 h-4 w-4" />
+                        Chart
+                    </Button>
+                </div>
             </CardHeader>
             <CardContent>
                 {loading ? (
@@ -167,7 +182,9 @@ export default function AdminAnalyticsPage() {
                 ) : error ? (
                     <div className="text-center text-destructive p-4 bg-destructive/10 rounded-md">{error}</div>
                 ) : (
-                    <AnalyticsTable data={analyticsData} />
+                    viewMode === 'table' 
+                        ? <AnalyticsTable data={analyticsData} /> 
+                        : <CompletionRateChart data={analyticsData} />
                 )}
             </CardContent>
         </Card>
