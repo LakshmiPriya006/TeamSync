@@ -22,6 +22,11 @@ function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
 }
 
+const formatRole = (role: string) => {
+    if (role === 'hm') return 'HM';
+    return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 function UserListItem({ user, isTeamMember }: { user: AppUser, isTeamMember: boolean }) {
   const { isManager } = useAuth();
   const href = isManager && isTeamMember ? `/assign-task/${user.uid}` : `/profiles#${user.uid}`;
@@ -33,7 +38,7 @@ function UserListItem({ user, isTeamMember }: { user: AppUser, isTeamMember: boo
       </Avatar>
       <div>
         <p className="font-medium text-sm">{user.name}</p>
-        <p className="text-xs text-muted-foreground capitalize">{user.role}</p>
+        <p className="text-xs text-muted-foreground">{formatRole(user.role)}</p>
       </div>
     </Link>
   );

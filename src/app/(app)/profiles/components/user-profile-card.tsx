@@ -11,6 +11,11 @@ function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
 }
 
+const formatRole = (role: string) => {
+    if (role === 'hm') return 'HM';
+    return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 export function UserProfileCard({ user }: { user: SerializableAppUser }) {
   return (
     <Card id={user.uid} className="transition-all hover:shadow-md hover:-translate-y-1 h-full">
@@ -20,7 +25,7 @@ export function UserProfileCard({ user }: { user: SerializableAppUser }) {
           <AvatarFallback className="text-3xl">{getInitials(user.name)}</AvatarFallback>
         </Avatar>
         <h3 className="text-xl font-bold">{user.name}</h3>
-        <p className="text-sm text-muted-foreground capitalize">{user.role}</p>
+        <p className="text-sm text-muted-foreground">{formatRole(user.role)}</p>
       </CardHeader>
       <CardContent>
         <div className="space-y-3 text-sm text-muted-foreground">

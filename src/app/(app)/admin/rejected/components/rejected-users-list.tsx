@@ -22,6 +22,11 @@ function getInitials(name: string) {
     .join('');
 }
 
+const formatRole = (role: string) => {
+    if (role === 'hm') return 'HM';
+    return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 export function RejectedUsersList({ initialUsers }: { initialUsers: SerializableAppUser[] }) {
   const [users, setUsers] = useState(initialUsers);
   const [selectedUser, setSelectedUser] = useState<SerializableAppUser | null>(null);
@@ -117,7 +122,7 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
                       </Avatar>
                       <div>
                         <p className="truncate">{user.name}</p>
-                        <p className="text-xs text-muted-foreground capitalize">{user.role}</p>
+                        <p className="text-xs text-muted-foreground">{formatRole(user.role)}</p>
                       </div>
                     </div>
                   </TableCell>

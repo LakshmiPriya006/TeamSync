@@ -30,6 +30,11 @@ function getInitials(name: string) {
     .join('');
 }
 
+const formatRole = (role: string) => {
+    if (role === 'hm') return 'HM';
+    return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers: SerializableAppUser[] }) {
   const [pendingUsers, setPendingUsers] = useState(initialPendingUsers);
   const [selectedUser, setSelectedUser] = useState<SerializableAppUser | null>(null);
@@ -160,7 +165,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
                     </div>
                   </TableCell>
                   <TableCell className="truncate">{user.email}</TableCell>
-                  <TableCell className="capitalize">{user.role}</TableCell>
+                  <TableCell>{formatRole(user.role)}</TableCell>
                   <TableCell>
                     <div className="flex justify-center items-center gap-2">
                       <Button size="sm" variant="outline" onClick={() => handleRejectClick(user)}>
@@ -291,5 +296,3 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
     </>
   );
 }
-
-    

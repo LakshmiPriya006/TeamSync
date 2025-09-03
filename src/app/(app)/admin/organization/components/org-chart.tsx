@@ -9,6 +9,11 @@ function getInitials(name: string) {
   return name?.split(' ').map((n) => n[0]).join('') || '';
 }
 
+const formatRole = (role: string) => {
+    if (role === 'hm') return 'HM';
+    return role.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}
+
 function OrgChartNode({ node }: { node: UserNode }) {
     return (
         <div className="flex flex-col items-center">
@@ -21,7 +26,7 @@ function OrgChartNode({ node }: { node: UserNode }) {
                     </Avatar>
                     <div>
                         <p className="font-semibold">{node.name}</p>
-                        <p className="text-xs text-muted-foreground capitalize">{node.role}</p>
+                        <p className="text-xs text-muted-foreground">{formatRole(node.role)}</p>
                     </div>
                 </CardContent>
             </Card>

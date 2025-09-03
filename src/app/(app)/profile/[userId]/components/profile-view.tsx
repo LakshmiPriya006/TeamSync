@@ -27,6 +27,11 @@ function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
 }
 
+const formatRole = (role: string) => {
+    if (role === 'hm') return 'HM';
+    return role.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}
+
 const profileSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   phone: z.string().optional(),
@@ -70,7 +75,7 @@ function PhotoUploadCard({
                 </Avatar>
                 <div className="space-y-1">
                     <h3 className="text-2xl font-bold">{user.name}</h3>
-                     <p className="text-sm text-muted-foreground capitalize">{user.role}</p>
+                     <p className="text-sm text-muted-foreground">{formatRole(user.role)}</p>
                 </div>
                  <input
                     type="file"
@@ -238,7 +243,7 @@ export function ProfileView({ userId }: { userId: string }) {
                 <div className="grid md:grid-cols-3 gap-8">
                     <div className="md:col-span-1 space-y-6">
                         <PhotoUploadCard 
-                            user={{...user, name: watch('name'), photoURL: photoURL ?? user.photoURL}} 
+                            user={{...user, name: watch('name'), role: watch('role'), photoURL: photoURL ?? user.photoURL}} 
                             onPhotoChange={(newPhotoURL) => {
                                 setValue('photoURL', newPhotoURL, { shouldDirty: true });
                                 if(!isEditing) setIsEditing(true);

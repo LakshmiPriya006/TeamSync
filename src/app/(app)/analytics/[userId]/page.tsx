@@ -23,6 +23,11 @@ function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
 }
 
+const formatRole = (role: string) => {
+    if (role === 'hm') return 'HM';
+    return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 function AnalyticsSkeleton() {
     return (
         <div className="space-y-6">
@@ -234,7 +239,7 @@ export default function AnalyticsPage() {
                                                     </Avatar>
                                                     <div>
                                                         <p className="font-medium text-sm">{member.name}</p>
-                                                        <p className="text-xs text-muted-foreground capitalize">{member.role}</p>
+                                                        <p className="text-xs text-muted-foreground">{formatRole(member.role)}</p>
                                                     </div>
                                                 </div>
                                             </Link>
@@ -252,5 +257,3 @@ export default function AnalyticsPage() {
     </div>
   );
 }
-
-    

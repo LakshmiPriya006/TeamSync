@@ -28,6 +28,11 @@ function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
 }
 
+const formatRole = (role: string) => {
+    if (role === 'hm') return 'HM';
+    return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 function AssignedTasksList({ tasks }: { tasks: SerializableTask[] }) {
     if (tasks.length === 0) {
         return <p className="text-sm text-muted-foreground text-center py-4">This user has no assigned tasks.</p>;
@@ -198,7 +203,7 @@ export default function AssignTaskPage() {
                                 <p className="font-bold text-base text-accent-foreground">{teamMember.name}</p>
                                 <div className="flex items-center gap-2 text-muted-foreground">
                                     <Briefcase className="h-4 w-4" />
-                                    <span className="capitalize">{teamMember.role}</span>
+                                    <span>{formatRole(teamMember.role)}</span>
                                 </div>
                                 <div className="flex items-center gap-2 text-muted-foreground">
                                     <Mail className="h-4 w-4" />
