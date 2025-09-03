@@ -1,30 +1,30 @@
 
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  PieChart,
-  Pie,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
-  Cell,
+  Cell
 } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AllUsersAnalyticsData } from '@/lib/data';
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
-const CustomTooltip = ({ active, payload }: any) => {
+const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
-    const data = payload[0].payload;
     return (
       <div className="rounded-lg border bg-background p-2.5 shadow-sm">
         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
             <p className="text-sm text-muted-foreground">Employee</p>
-            <p className="text-sm font-medium text-right">{data.name}</p>
+            <p className="text-sm font-medium text-right">{label}</p>
             <p className="text-sm text-muted-foreground">Completion</p>
-            <p className="text-sm font-medium text-right">{`${data.value.toFixed(1)}%`}</p>
+            <p className="text-sm font-medium text-right">{`${payload[0].value.toFixed(1)}%`}</p>
         </div>
       </div>
     );
@@ -32,13 +32,12 @@ const CustomTooltip = ({ active, payload }: any) => {
   return null;
 };
 
-
 export function CompletionRateChart({ data }: { data: AllUsersAnalyticsData[] }) {
   
   const chartData = data.map(user => ({
       name: user.name,
-      value: user.totalTasks > 0 ? (user.completed / user.totalTasks) * 100 : 0
-  })).filter(user => user.value > 0);
+      completionRate: user.totalTasks > 0 ? (user.completed / user.totalTasks) * 100 : 0
+  })).sort((a,b) => b.completionRate - a.completionRate);
 
 
   if (chartData.length === 0) {
@@ -52,37 +51,25 @@ export function CompletionRateChart({ data }: { data: AllUsersAnalyticsData[] })
   return (
     <div className="h-[350px]">
         <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-            <Tooltip
-                content={<CustomTooltip />}
-                cursor={{ fill: "hsl(var(--muted))" }}
-            />
-            <Pie
+            <BarChart
                 data={chartData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                outerRadius={120}
-                fill="hsl(var(--primary))"
-                labelLine={false}
-                label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
-                    const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-                    const x = cx + radius * Math.cos(-midAngle * (Math.PI / 180));
-                    const y = cy + radius * Math.sin(-midAngle * (Math.PI / 180));
-                    return percent > 0.05 ? (
-                         <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central">
-                            {`${(percent * 100).toFixed(0)}%`}
-                        </text>
-                    ) : null;
+                margin={{
+                    top: 20,
+                    right: 30,
+                    left: 0,
+                    bottom: 5,
                 }}
             >
-             {chartData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-            ))}
-            </Pie>
-            <Legend iconSize={12} wrapperStyle={{fontSize: "12px", paddingTop: "20px"}}/>
-        </PieChart>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} interval={0} tick={{ fontSize: 12 }} />
+                <YAxis unit="%" />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: "hsl(var(--muted))" }} />
+                <Bar dataKey="completionRate" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]}>
+                     {chartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                </Bar>
+            </BarChart>
         </ResponsiveContainer>
     </div>
   );
