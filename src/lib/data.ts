@@ -283,12 +283,15 @@ export async function getAssignedTasksForUser(userId: string): Promise<Serializa
 export async function getAllTasksForUser(userId: string): Promise<SerializableTask[]> {
     const q = query(
         collection(db, 'tasks'),
-        where('assignedTo', '==', userId),
-        orderBy('createdAt', 'desc')
+        where('assignedTo', '==', userId)
     );
     const querySnapshot = await getDocs(q);
     const tasks = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
-    return tasks.map(serializeTask);
+    
+    // Sort in code to avoid needing a composite index for this query.
+    return tasks
+      .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
+      .map(serializeTask);
 }
 
 export async function createTask(task: Omit<Task, 'id' | 'createdAt'>) {
