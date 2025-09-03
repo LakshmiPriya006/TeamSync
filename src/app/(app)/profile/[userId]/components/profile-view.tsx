@@ -331,7 +331,7 @@ export function ProfileView({ userId }: { userId: string }) {
                                             name="role"
                                             control={control}
                                             render={({ field }) => (
-                                                <Select onValueChange={field.onChange} value={field.value} disabled={isFormDisabled || user.role === 'admin'}>
+                                                <Select onValueChange={field.onChange} value={field.value} disabled>
                                                     <SelectTrigger id="role"><SelectValue /></SelectTrigger>
                                                     <SelectContent>
                                                         {roles.map(role => (
@@ -423,5 +423,3 @@ export function ProfileView({ userId }: { userId: string }) {
         </div>
     );
 }
-
-    
