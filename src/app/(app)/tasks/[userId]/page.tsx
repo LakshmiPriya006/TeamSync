@@ -42,7 +42,7 @@ function TaskCard({ task }: { task: SerializableTask }) {
             <CardContent className="p-4">
                 <div className="flex items-start gap-4">
                      <div className="mt-1">
-                        {statusIcons[task.status]}
+                        {task.status ? statusIcons[task.status] : statusIcons['not-started']}
                     </div>
                     <div className="flex-1">
                         <div className="flex justify-between items-start">
@@ -62,10 +62,12 @@ function TaskCard({ task }: { task: SerializableTask }) {
                                     <span>Due: {format(dueDate, "PPP")}</span>
                                 </div>
                             )}
-                            <div className="flex items-center gap-1.5">
-                               <div className={cn("h-2 w-2 rounded-full", statusColors[task.status])} />
-                               <span className="capitalize">{task.status.replace('-', ' ')}</span>
-                            </div>
+                            {task.status && (
+                                <div className="flex items-center gap-1.5">
+                                <div className={cn("h-2 w-2 rounded-full", statusColors[task.status])} />
+                                <span className="capitalize">{task.status.replace('-', ' ')}</span>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
