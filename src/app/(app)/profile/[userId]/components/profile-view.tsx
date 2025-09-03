@@ -36,7 +36,7 @@ const profileSchema = z.object({
   name: z.string()
     .min(1, 'Name is required')
     .regex(/^[a-zA-Z\s]*$/, 'Name can only contain letters and spaces.'),
-  phone: z.string().optional(),
+  phone: z.string().length(10, 'Phone number must be 10 digits.').optional().or(z.literal('')),
   role: z.custom<UserRole>(),
   gender: z.enum(['male', 'female', 'other', 'prefer-not-to-say']).optional(),
   address: z.string().optional(),
@@ -125,10 +125,10 @@ export function ProfileView({ userId }: { userId: string }) {
     const userSkills = watch('skills') || [];
     const [currentSkill, setCurrentSkill] = useState('');
 
-    const getFormValues = (fetchedUser: SerializableAppUser) => {
+    const getFormValues = (fetchedUser: SerializableAppUser): ProfileFormValues => {
         return {
             name: fetchedUser.name,
-            phone: fetchedUser.phone ?? '',
+            phone: fetchedUser.phone?.replace('+91', '') ?? '',
             role: fetchedUser.role,
             gender: fetchedUser.gender ?? 'prefer-not-to-say',
             address: fetchedUser.address ?? '',
@@ -174,7 +174,12 @@ export function ProfileView({ userId }: { userId: string }) {
             return;
         }
         setIsSubmitting(true);
-        const { success, error } = await updateUserAction(userId, data);
+        const dataToUpdate = {
+            ...data,
+            phone: data.phone ? `+91${data.phone}` : '',
+        }
+
+        const { success, error } = await updateUserAction(userId, dataToUpdate);
         if (success) {
             toast({ title: 'Profile Updated', description: 'Your changes have been saved successfully.' });
             await fetchUser(); // Refetch data to show updated name on photo card etc.
@@ -310,11 +315,15 @@ export function ProfileView({ userId }: { userId: string }) {
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="phone">Phone Number</Label>
-                                        <Controller
-                                            name="phone"
-                                            control={control}
-                                            render={({ field }) => <Input id="phone" {...field} placeholder="e.g., +1 234 567 890" disabled={isFormDisabled} />}
-                                        />
+                                        <div className="flex items-center gap-2">
+                                            <Input value="+91" disabled className="w-16 bg-muted text-center font-medium"/>
+                                            <Controller
+                                                name="phone"
+                                                control={control}
+                                                render={({ field }) => <Input id="phone" {...field} placeholder="98765 43210" disabled={isFormDisabled} maxLength={10} />}
+                                            />
+                                        </div>
+                                        {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
                                     </div>
                                 </div>
                                  <div className="space-y-2">
@@ -423,3 +432,5 @@ export function ProfileView({ userId }: { userId: string }) {
         </div>
     );
 }
+
+    
