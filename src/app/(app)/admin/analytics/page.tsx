@@ -46,7 +46,7 @@ function AnalyticsTable({ data }: { data: AllUsersAnalyticsData[] }) {
                     {data.map((user) => (
                         <TableRow key={user.userId}>
                             <TableCell className="font-medium">{user.name}</TableCell>
-                            <TableCell className="capitalize text-muted-foreground">{user.role}</TableCell>
+                            <TableCell className="capitalize">{user.role}</TableCell>
                             <TableCell className="text-center">{user.totalTasks}</TableCell>
                             <TableCell className="text-center text-green-600">{user.completed}</TableCell>
                             <TableCell className="text-center text-blue-600">{user.inProgress}</TableCell>
