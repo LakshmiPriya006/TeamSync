@@ -131,7 +131,7 @@ export async function getActiveUsers(): Promise<SerializableAppUser[]> {
 }
 
 
-export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUser[]> {
+export async function getPotentialManagers(newUserRole: UserRole): Promise<SerializableAppUser[]> {
   const roles = await getRoles();
   const roleRanks = Object.fromEntries(roles.map(r => [r.id, r.rank]));
   const newUserRank = roleRanks[newUserRole];
@@ -156,7 +156,7 @@ export async function getPotentialManagers(newUserRole: UserRole): Promise<AppUs
     const rankDiff = (roleRanks[a.role] ?? 0) - (roleRanks[b.role] ?? 0);
     if (rankDiff !== 0) return rankDiff;
     return (a.teamSize ?? 0) - (b.teamSize ?? 0);
-  });
+  }).map(serializeUser);
 }
 
 
@@ -503,3 +503,5 @@ export async function getAllUsersAnalytics(days: number): Promise<AllUsersAnalyt
 
     return allAnalytics.filter(Boolean).sort((a,b) => a.name.localeCompare(b.name)) as AllUsersAnalyticsData[];
 }
+
+    

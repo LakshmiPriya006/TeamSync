@@ -37,7 +37,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [suggestion, setSuggestion] = useState<{ id: string; reason: string } | null>(null);
-  const [managers, setManagers] = useState<AppUser[]>([]);
+  const [managers, setManagers] = useState<SerializableAppUser[]>([]);
   const [selectedManager, setSelectedManager] = useState<string>('');
   const [rejectionReason, setRejectionReason] = useState('');
   const { toast } = useToast();
@@ -291,3 +291,5 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
     </>
   );
 }
+
+    
