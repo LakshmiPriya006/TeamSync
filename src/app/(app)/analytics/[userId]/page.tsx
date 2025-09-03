@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -10,7 +11,7 @@ import { getAnalyticsAction, getTeamAnalyticsAction } from './actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LineChart, User as UserIcon, ArrowLeft } from 'lucide-react';
+import { LineChart, User as UserIcon, ArrowLeft, ListChecks } from 'lucide-react';
 import { UserAnalytics, AnalyticsData } from './components/user-analytics';
 import { TeamComparisonAnalytics, TeamAnalyticsData } from './components/team-comparison-analytics';
 import Link from 'next/link';
@@ -48,7 +49,7 @@ function AnalyticsSkeleton() {
 export default function AnalyticsPage() {
   const { userId } = useParams();
   const router = useRouter();
-  const { appUser: currentUser, isManager } = useAuth();
+  const { appUser: currentUser, isManager, isAdmin } = useAuth();
   const [viewingUser, setViewingUser] = useState<AppUser | null>(null);
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
   const [teamAnalyticsData, setTeamAnalyticsData] = useState<TeamAnalyticsData[]>([]);
@@ -175,23 +176,33 @@ export default function AnalyticsPage() {
                     </div>
                 </div>
                 <div className="flex items-center gap-1 p-1 rounded-lg bg-muted">
-                    <Button size="sm" variant={timeFilter === '7d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('7d')}>Last 7 Days</Button>
-                    <Button size="sm" variant={timeFilter === '30d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('30d')}>Last Month</Button>
-                    <Button size="sm" variant={timeFilter === '90d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('90d')}>Last 3 Months</Button>
+                    <Button size="sm" variant={timeFilter === '7d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('7d')} disabled={loadingFilter}>Last 7 Days</Button>
+                    <Button size="sm" variant={timeFilter === '30d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('30d')} disabled={loadingFilter}>Last Month</Button>
+                    <Button size="sm" variant={timeFilter === '90d' ? 'default' : 'ghost'} onClick={() => handleFilterChange('90d')} disabled={loadingFilter}>Last 3 Months</Button>
                 </div>
             </div>
             
             {error && loadingFilter && <div className="text-center text-destructive p-4 bg-destructive/10 rounded-md">{error}</div>}
 
             <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <UserIcon className="h-5 w-5" />
-                        <span>Individual Performance</span>
-                    </CardTitle>
-                    <CardDescription>
-                        A summary of tasks for {isViewingSelf ? 'you' : viewingUser.name} for the selected period.
-                    </CardDescription>
+                <CardHeader className="flex flex-row items-start justify-between">
+                    <div>
+                        <CardTitle className="flex items-center gap-2">
+                            <UserIcon className="h-5 w-5" />
+                            <span>Individual Performance</span>
+                        </CardTitle>
+                        <CardDescription className="mt-1">
+                            A summary of tasks for {isViewingSelf ? 'you' : viewingUser.name} for the selected period.
+                        </CardDescription>
+                    </div>
+                    {isAdmin && !isViewingSelf && (
+                        <Button asChild variant="outline" size="sm">
+                            <Link href={`/tasks/${userId}`}>
+                                <ListChecks className="mr-2 h-4 w-4"/>
+                                View All Tasks
+                            </Link>
+                        </Button>
+                    )}
                 </CardHeader>
                 <CardContent>
                     {loadingFilter ? <UserAnalytics.Skeleton /> : (
@@ -241,3 +252,5 @@ export default function AnalyticsPage() {
     </div>
   );
 }
+
+    

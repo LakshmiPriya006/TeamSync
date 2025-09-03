@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import {
@@ -279,6 +280,17 @@ export async function getAssignedTasksForUser(userId: string): Promise<Serializa
         .map(serializeTask);
 }
 
+export async function getAllTasksForUser(userId: string): Promise<SerializableTask[]> {
+    const q = query(
+        collection(db, 'tasks'),
+        where('assignedTo', '==', userId),
+        orderBy('createdAt', 'desc')
+    );
+    const querySnapshot = await getDocs(q);
+    const tasks = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
+    return tasks.map(serializeTask);
+}
+
 export async function createTask(task: Omit<Task, 'id' | 'createdAt'>) {
   await addDoc(collection(db, 'tasks'), {
     ...task,
@@ -488,3 +500,5 @@ export async function getAllUsersAnalytics(days: number): Promise<AllUsersAnalyt
 
     return allAnalytics.filter(Boolean).sort((a,b) => a.name.localeCompare(b.name)) as AllUsersAnalyticsData[];
 }
+
+    
