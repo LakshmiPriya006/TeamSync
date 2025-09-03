@@ -108,6 +108,14 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
   const handleRoleChange = async(newRole: UserRole) => {
     if (!selectedUser) return;
     setSelectedRole(newRole);
+    
+    if (newRole === 'hm') {
+        setManagers([]);
+        setSuggestion(null);
+        setSelectedManager('');
+        return;
+    }
+
     setIsLoading(true);
     setManagers([]);
     setSuggestion(null);
@@ -200,7 +208,7 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-6 py-4">
-              {isLoading ? (
+              {isLoading && !suggestion ? (
                 <div className="flex items-center justify-center h-48">
                   <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
                 </div>
@@ -242,8 +250,8 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
                     <div className="space-y-2">
                       <Label className="text-sm font-medium" htmlFor="manager-select">Assign Manager</Label>
                       <Select value={selectedManager} onValueChange={setSelectedManager}>
-                        <SelectTrigger id="manager-select" className="w-full">
-                          <SelectValue placeholder="Select a manager" />
+                        <SelectTrigger id="manager-select" className="w-full" disabled={isLoading}>
+                          <SelectValue placeholder={isLoading ? "Loading..." : "Select a manager"} />
                         </SelectTrigger>
                         <SelectContent>
                           {managers.length > 0 ? managers.map((manager) => (

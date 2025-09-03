@@ -61,7 +61,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
         return;
     }
 
-    const res = await getManagerSuggestionAction(user.uid);
+    const res = await getManagerSuggestionAction(user.uid, user.role);
     if (res.success && res.managers) {
       if (res.suggestion) {
         setSuggestion({ id: res.suggestion.suggestedManagerId, reason: res.suggestion.reason });
