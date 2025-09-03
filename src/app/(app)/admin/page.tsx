@@ -2,9 +2,10 @@ import { getPendingUsers } from '@/lib/data';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PendingUsersList } from './components/pending-users-list';
 import { ShieldCheck } from 'lucide-react';
+import { SerializableAppUser } from '@/types';
 
 export default async function AdminPage() {
-  const pendingUsers = await getPendingUsers();
+  const pendingUsers: SerializableAppUser[] = await getPendingUsers();
 
   return (
     <div className="space-y-6">

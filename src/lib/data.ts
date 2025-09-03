@@ -96,10 +96,10 @@ export async function addRole(newRoleName: string, aboveRoleId: string): Promise
 
 // --- User Management ---
 
-export async function getPendingUsers(): Promise<AppUser[]> {
+export async function getPendingUsers(): Promise<SerializableAppUser[]> {
   const q = query(collection(db, 'users'), where('status', '==', 'pending'));
   const querySnapshot = await getDocs(q);
-  return querySnapshot.docs.map((doc) => doc.data() as AppUser);
+  return querySnapshot.docs.map((doc) => serializeUser(doc.data() as AppUser));
 }
 
 export async function getRejectedUsers(): Promise<SerializableAppUser[]> {
@@ -503,5 +503,3 @@ export async function getAllUsersAnalytics(days: number): Promise<AllUsersAnalyt
 
     return allAnalytics.filter(Boolean).sort((a,b) => a.name.localeCompare(b.name)) as AllUsersAnalyticsData[];
 }
-
-    

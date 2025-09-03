@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AppUser } from '@/types';
+import { AppUser, SerializableAppUser } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -30,9 +30,9 @@ function getInitials(name: string) {
     .join('');
 }
 
-export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers: AppUser[] }) {
+export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers: SerializableAppUser[] }) {
   const [pendingUsers, setPendingUsers] = useState(initialPendingUsers);
-  const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
+  const [selectedUser, setSelectedUser] = useState<SerializableAppUser | null>(null);
   const [isApproveDialogOpen, setIsApproveDialogOpen] = useState(false);
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -42,7 +42,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
   const [rejectionReason, setRejectionReason] = useState('');
   const { toast } = useToast();
 
-  const handleApproveClick = async (user: AppUser) => {
+  const handleApproveClick = async (user: SerializableAppUser) => {
     setSelectedUser(user);
     setIsLoading(true);
     setIsApproveDialogOpen(true);
@@ -74,7 +74,7 @@ export function PendingUsersList({ initialPendingUsers }: { initialPendingUsers:
     setIsLoading(false);
   };
 
-  const handleRejectClick = (user: AppUser) => {
+  const handleRejectClick = (user: SerializableAppUser) => {
     setSelectedUser(user);
     setRejectionReason('');
     setIsRejectDialogOpen(true);
