@@ -107,6 +107,7 @@ export function ProfileView({ userId }: { userId: string }) {
     const [isEditing, setIsEditing] = useState(false);
 
     const canEdit = currentUser?.uid === userId;
+    const isViewingOther = currentUser?.uid !== userId;
 
     const { control, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ProfileFormValues>({
         resolver: zodResolver(profileSchema),
@@ -241,10 +242,12 @@ export function ProfileView({ userId }: { userId: string }) {
                         <p className="text-muted-foreground">View and manage user details and settings.</p>
                     </div>
                 </div>
-                 <Button variant="outline" onClick={() => router.back()}>
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back
-                </Button>
+                 {isViewingOther && (
+                    <Button variant="outline" onClick={() => router.back()}>
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Back
+                    </Button>
+                )}
             </div>
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="grid md:grid-cols-3 gap-8">
@@ -316,7 +319,7 @@ export function ProfileView({ userId }: { userId: string }) {
                                     <div className="space-y-2">
                                         <Label htmlFor="phone">Phone Number</Label>
                                         <div className="flex items-center gap-2">
-                                            <Input value="+91" disabled className="w-16 bg-muted text-center font-medium"/>
+                                            <Input value="+91" disabled className="w-16 bg-muted text-center font-medium h-10"/>
                                             <Controller
                                                 name="phone"
                                                 control={control}
@@ -345,7 +348,7 @@ export function ProfileView({ userId }: { userId: string }) {
                                                     <SelectContent>
                                                         {roles.map(role => (
                                                             <SelectItem key={role.id} value={role.id} className="capitalize">
-                                                                {role.name}
+                                                                {formatRole(role.name)}
                                                             </SelectItem>
                                                         ))}
                                                     </SelectContent>
