@@ -182,7 +182,7 @@ export function ProfileView({ userId }: { userId: string }) {
 
         const { success, error } = await updateUserAction(userId, dataToUpdate);
         if (success) {
-            toast({ title: 'Profile Updated', description: 'Your changes have been saved successfully.' });
+            toast({ variant: 'success', title: 'Profile Updated', description: 'Your changes have been saved successfully.' });
             await fetchUser(); // Refetch data to show updated name on photo card etc.
             setIsEditing(false);
         } else {
