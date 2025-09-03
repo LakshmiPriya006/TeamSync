@@ -119,6 +119,7 @@ export default function UserTasksPage() {
     const { isAdmin, appUser: currentUser } = useAuth();
     const { toast } = useToast();
     const [user, setUser] = useState<AppUser | null>(null);
+    const [manager, setManager] = useState<AppUser | null>(null);
     const [tasks, setTasks] = useState<SerializableTask[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -150,6 +151,12 @@ export default function UserTasksPage() {
 
                 setUser(fetchedUser);
                 setTasks(fetchedTasks);
+
+                if (fetchedUser.managerId) {
+                    const fetchedManager = await getUser(fetchedUser.managerId);
+                    setManager(fetchedManager);
+                }
+
             } catch (error) {
                 console.error(error);
                 toast({ variant: 'destructive', title: 'Failed to load data', description: 'Could not retrieve user tasks.' });
@@ -195,6 +202,7 @@ export default function UserTasksPage() {
                              <div className="flex items-center gap-1.5">
                                 <GitMerge className="h-4 w-4" />
                                 <span>Manager: <span className="font-semibold text-foreground">{user.managerName}</span></span>
+                                {manager && <Badge variant="outline" className="capitalize">{formatRole(manager.role)}</Badge>}
                             </div>
                         )}
                     </div>
