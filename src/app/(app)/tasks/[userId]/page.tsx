@@ -6,7 +6,7 @@ import { AppUser, SerializableTask, TaskStatus } from '@/types';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, User, ListTodo, Calendar, AlertCircle, CheckCircle2, Timer, Circle, User as UserIcon, FilePenLine, UserSquare } from 'lucide-react';
+import { ArrowLeft, User, ListTodo, Calendar, AlertCircle, CheckCircle2, Timer, Circle, User as UserIcon, FilePenLine, UserSquare, Briefcase, GitMerge } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +19,12 @@ import { useAuth } from '@/components/auth-provider';
 
 function getInitials(name: string) {
     return name?.split(' ').map((n) => n[0]).join('') || '';
+}
+
+const formatRole = (role: string) => {
+    if (!role) return '';
+    if (role === 'hm') return 'HM';
+    return role.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
 const statusIcons: Record<TaskStatus, React.ReactNode> = {
@@ -87,12 +93,14 @@ function PageSkeleton() {
         <div className="space-y-6">
             <Skeleton className="h-9 w-24" />
             <div className="flex items-center gap-4">
-                <Skeleton className="h-8 w-8" />
-                <div>
-                    <Skeleton className="h-8 w-48" />
-                    <Skeleton className="h-4 w-64 mt-2" />
+                <Skeleton className="h-16 w-16 rounded-full" />
+                <div className="space-y-2">
+                    <Skeleton className="h-7 w-48" />
+                    <Skeleton className="h-4 w-64" />
+                    <Skeleton className="h-5 w-56" />
                 </div>
             </div>
+            <Separator />
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 <Skeleton className="h-32" />
                 <Skeleton className="h-32" />
@@ -171,13 +179,25 @@ export default function UserTasksPage() {
             </div>
             
              <div className="flex items-center gap-4">
-                <Avatar className="h-12 w-12 border">
+                <Avatar className="h-16 w-16 border">
                     <AvatarImage src={user.photoURL ?? ''} />
-                    <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                    <AvatarFallback className="text-2xl">{getInitials(user.name)}</AvatarFallback>
                 </Avatar>
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight">All Tasks for {user.name}</h1>
                     <p className="text-muted-foreground">A complete log of all personal and assigned tasks.</p>
+                    <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1.5">
+                            <Briefcase className="h-4 w-4" />
+                            <Badge variant="secondary">{formatRole(user.role)}</Badge>
+                        </div>
+                        {user.managerName && (
+                             <div className="flex items-center gap-1.5">
+                                <GitMerge className="h-4 w-4" />
+                                <span>Manager: <span className="font-semibold text-foreground">{user.managerName}</span></span>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -199,5 +219,3 @@ export default function UserTasksPage() {
         </div>
     )
 }
-
-    
