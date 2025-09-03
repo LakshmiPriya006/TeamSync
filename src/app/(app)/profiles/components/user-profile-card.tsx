@@ -40,22 +40,6 @@ export function UserProfileCard({ user }: { user: SerializableAppUser }) {
                 <span className="text-primary truncate">{user.email}</span>
             </div>
         </div>
-
-        {user.skills && user.skills.length > 0 && (
-          <>
-            <div className="border-t my-4"></div>
-            <div className="space-y-2">
-                <h4 className="text-sm font-semibold">Skills</h4>
-                <div className="flex flex-wrap gap-2">
-                    {user.skills.map((skill) => (
-                        <Badge key={skill} variant="secondary">
-                            {skill}
-                        </Badge>
-                    ))}
-                </div>
-            </div>
-          </>
-        )}
       </CardContent>
     </Card>
   );
