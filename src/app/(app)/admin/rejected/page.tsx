@@ -28,7 +28,7 @@ export default async function RejectedUsersPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <RejectedUsersList users={rejectedUsers} />
+          <RejectedUsersList initialUsers={rejectedUsers} />
         </CardContent>
       </Card>
     </div>
