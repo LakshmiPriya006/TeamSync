@@ -33,7 +33,9 @@ const formatRole = (role: string) => {
 }
 
 const profileSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string()
+    .min(1, 'Name is required')
+    .regex(/^[a-zA-Z\s]*$/, 'Name can only contain letters and spaces.'),
   phone: z.string().optional(),
   role: z.custom<UserRole>(),
   gender: z.enum(['male', 'female', 'other', 'prefer-not-to-say']).optional(),
@@ -421,3 +423,5 @@ export function ProfileView({ userId }: { userId: string }) {
         </div>
     );
 }
+
+    
