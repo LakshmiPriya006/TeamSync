@@ -432,5 +432,3 @@ export function ProfileView({ userId }: { userId: string }) {
         </div>
     );
 }
-
-    
