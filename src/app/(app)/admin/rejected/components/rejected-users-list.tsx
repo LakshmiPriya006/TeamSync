@@ -57,7 +57,7 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
     setSuggestion(null);
     setSelectedRole(user.role);
 
-    const res = await getManagerSuggestionAction(user.uid);
+    const res = await getManagerSuggestionAction(user.uid, user.role);
     if (res.success && res.managers) {
       if (res.suggestion) {
         setSuggestion({ id: res.suggestion.suggestedManagerId, reason: res.suggestion.reason });
@@ -106,22 +106,28 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
   };
   
   const handleRoleChange = async(newRole: UserRole) => {
-    setSelectedRole(newRole);
     if (!selectedUser) return;
-    
+    setSelectedRole(newRole);
     setIsLoading(true);
-    // Refetch potential managers if role changes
-    const newUser = {...selectedUser, role: newRole };
-    const res = await getManagerSuggestionAction(newUser.uid);
+    setManagers([]);
+    setSuggestion(null);
+    setSelectedManager('');
+    
+    const res = await getManagerSuggestionAction(selectedUser.uid, newRole);
+    
     if (res.success && res.managers) {
+        setManagers(res.managers);
       if (res.suggestion) {
         setSuggestion({ id: res.suggestion.suggestedManagerId, reason: res.suggestion.reason });
         setSelectedManager(res.suggestion.suggestedManagerId);
-      } else {
-        setSuggestion(null);
-        setSelectedManager('');
       }
-      setManagers(res.managers);
+    } else {
+       toast({
+        variant: 'destructive',
+        title: 'Error getting managers',
+        description: res.error,
+      });
+      if(res.managers) setManagers(res.managers);
     }
     setIsLoading(false);
   }
@@ -193,81 +199,83 @@ export function RejectedUsersList({ initialUsers }: { initialUsers: Serializable
               You can change the user's role and assign a manager before approving.
             </DialogDescription>
           </DialogHeader>
-          {isLoading ? (
-            <div className="flex items-center justify-center h-48">
-              <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          ) : (
-            <div className="grid gap-6 py-4">
-                {suggestion && (
-                  <Card className="bg-accent/30 border-accent">
-                      <CardContent className="p-4">
-                          <div className="flex items-center gap-2 mb-2">
-                              <Sparkles className="h-5 w-5 text-accent-foreground" />
-                              <h4 className="font-semibold text-accent-foreground">AI Suggestion</h4>
-                          </div>
-                          <p className="text-sm text-accent-foreground/80">{suggestion.reason}</p>
-                      </CardContent>
-                  </Card>
-                )}
-
-                <div className="space-y-2">
-                  <Label htmlFor="role-select">Assign Role</Label>
-                  <Select value={selectedRole} onValueChange={(role) => handleRoleChange(role as UserRole)}>
-                    <SelectTrigger id="role-select" className="w-full">
-                      <SelectValue placeholder="Select a role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {allRoles.length > 0 ? allRoles.map((role) => (
-                        <SelectItem key={role.id} value={role.id}>
-                          {formatRole(role.name)}
-                        </SelectItem>
-                      )) : (
-                          <SelectItem value="no-roles" disabled>
-                            No roles found.
-                          </SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
+          <div className="grid gap-6 py-4">
+              {isLoading ? (
+                <div className="flex items-center justify-center h-48">
+                  <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
                 </div>
+              ) : (
+                <>
+                  {suggestion && (
+                    <Card className="bg-accent/30 border-accent">
+                        <CardContent className="p-4">
+                            <div className="flex items-center gap-2 mb-2">
+                                <Sparkles className="h-5 w-5 text-accent-foreground" />
+                                <h4 className="font-semibold text-accent-foreground">AI Suggestion</h4>
+                            </div>
+                            <p className="text-sm text-accent-foreground/80">{suggestion.reason}</p>
+                        </CardContent>
+                    </Card>
+                  )}
 
-                {selectedRole && selectedRole !== 'hm' && (
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium" htmlFor="manager-select">Assign Manager</Label>
-                    <Select value={selectedManager} onValueChange={setSelectedManager}>
-                      <SelectTrigger id="manager-select" className="w-full">
-                        <SelectValue placeholder="Select a manager" />
+                    <Label htmlFor="role-select">Assign Role</Label>
+                    <Select value={selectedRole} onValueChange={(role) => handleRoleChange(role as UserRole)}>
+                      <SelectTrigger id="role-select" className="w-full">
+                        <SelectValue placeholder="Select a role" />
                       </SelectTrigger>
                       <SelectContent>
-                        {managers.length > 0 ? managers.map((manager) => (
-                          <SelectItem key={manager.uid} value={manager.uid}>
-                            <div className="flex items-center justify-between w-full">
-                                <div className="flex items-center gap-2">
-                                    <span>{manager.name}</span>
-                                    {manager.uid === suggestion?.id && <Badge variant="outline">Suggested</Badge>}
-                                </div>
-                                <span className="text-xs text-muted-foreground capitalize">{formatRole(manager.role)}</span>
-                            </div>
+                        {allRoles.length > 0 ? allRoles.map((role) => (
+                          <SelectItem key={role.id} value={role.id}>
+                            {formatRole(role.name)}
                           </SelectItem>
                         )) : (
-                            <SelectItem value="no-managers" disabled>
-                              No eligible managers found.
+                            <SelectItem value="no-roles" disabled>
+                              No roles found.
                             </SelectItem>
                         )}
                       </SelectContent>
                     </Select>
                   </div>
-                )}
-                <Button 
-                  onClick={handleFinalizeApproval} 
-                  disabled={isLoading || !selectedRole || (selectedRole !== 'hm' && !selectedManager)}
-                  className="mt-4"
-                  >
-                  {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
-                  Finalize Approval
-                </Button>
-            </div>
-          )}
+
+                  {selectedRole && selectedRole !== 'hm' && (
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium" htmlFor="manager-select">Assign Manager</Label>
+                      <Select value={selectedManager} onValueChange={setSelectedManager}>
+                        <SelectTrigger id="manager-select" className="w-full">
+                          <SelectValue placeholder="Select a manager" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {managers.length > 0 ? managers.map((manager) => (
+                            <SelectItem key={manager.uid} value={manager.uid}>
+                              <div className="flex items-center justify-between w-full">
+                                  <div className="flex items-center gap-2">
+                                      <span>{manager.name}</span>
+                                      {manager.uid === suggestion?.id && <Badge variant="outline">Suggested</Badge>}
+                                  </div>
+                                  <span className="text-xs text-muted-foreground capitalize">{formatRole(manager.role)}</span>
+                              </div>
+                            </SelectItem>
+                          )) : (
+                              <SelectItem value="no-managers" disabled>
+                                No eligible managers found for this role.
+                              </SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <Button 
+                    onClick={handleFinalizeApproval} 
+                    disabled={isLoading || !selectedRole || (selectedRole !== 'hm' && !selectedManager)}
+                    className="mt-4"
+                    >
+                    {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                    Finalize Approval
+                  </Button>
+                </>
+              )}
+          </div>
         </DialogContent>
       </Dialog>
     </>

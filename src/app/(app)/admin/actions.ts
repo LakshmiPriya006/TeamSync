@@ -6,13 +6,13 @@ import { revalidatePath } from 'next/cache';
 import { suggestOptimalManager } from '@/ai/flows/suggest-optimal-manager';
 import { UserRole } from '@/types';
 
-export async function getManagerSuggestionAction(newUserUid: string) {
+export async function getManagerSuggestionAction(newUserUid: string, role: UserRole) {
   try {
     const newUser = await getUser(newUserUid);
     if (!newUser) {
       throw new Error('New user not found');
     }
-    const managers = await getPotentialManagers(newUser.role);
+    const managers = await getPotentialManagers(role);
 
     const availableManagers = managers.map(m => ({
       id: m.uid,
@@ -42,7 +42,7 @@ export async function getManagerSuggestionAction(newUserUid: string) {
     if (error instanceof Error && newUserUid) {
         const newUser = await getUser(newUserUid);
         if (newUser) {
-            const managers = await getPotentialManagers(newUser.role);
+            const managers = await getPotentialManagers(role);
             return {
                 success: true,
                 suggestion: null,
