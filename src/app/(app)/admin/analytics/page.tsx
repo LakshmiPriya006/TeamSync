@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { BarChart, Users, TableIcon, PieChartIcon } from 'lucide-react';
 import { getAllUsersAnalyticsAction } from './actions';
-import { AllUsersAnalyticsData, UserRole } from '@/lib/data';
+import { AllUsersAnalyticsData } from '@/lib/data';
+import { Role } from '@/types';
 import {
   Table,
   TableBody,
@@ -28,6 +29,11 @@ function AnalyticsTable({ data }: { data: AllUsersAnalyticsData[] }) {
         return <p className="text-center text-muted-foreground py-8">No user analytics to display for this period.</p>;
     }
 
+    const formatRole = (role: string) => {
+        if (role === 'hm') return 'HM';
+        return role.charAt(0).toUpperCase() + role.slice(1);
+    }
+
     return (
         <div className="rounded-md border">
             <Table>
@@ -46,7 +52,7 @@ function AnalyticsTable({ data }: { data: AllUsersAnalyticsData[] }) {
                     {data.map((user) => (
                         <TableRow key={user.userId}>
                             <TableCell className="font-medium">{user.name}</TableCell>
-                            <TableCell className="capitalize">{user.role}</TableCell>
+                            <TableCell>{formatRole(user.role)}</TableCell>
                             <TableCell className="text-center">{user.totalTasks}</TableCell>
                             <TableCell className="text-center text-green-600">{user.completed}</TableCell>
                             <TableCell className="text-center text-blue-600">{user.inProgress}</TableCell>
@@ -87,14 +93,15 @@ export default function AdminAnalyticsPage() {
           
           // Process data for role comparison chart
           const roleData = res.data.reduce((acc, user) => {
-            if (!acc[user.role]) {
-              acc[user.role] = { role: user.role, completed: 0, inProgress: 0, notStarted: 0 };
+            const roleKey = user.role as keyof typeof acc;
+            if (!acc[roleKey]) {
+              acc[roleKey] = { role: user.role, completed: 0, inProgress: 0, notStarted: 0 };
             }
-            acc[user.role].completed += user.completed;
-            acc[user.role].inProgress += user.inProgress;
-            acc[user.role].notStarted += user.notStarted;
+            acc[roleKey].completed += user.completed;
+            acc[roleKey].inProgress += user.inProgress;
+            acc[roleKey].notStarted += user.notStarted;
             return acc;
-          }, {} as Record<UserRole, RoleAnalyticsData>);
+          }, {} as Record<string, RoleAnalyticsData>);
           
           setRoleAnalyticsData(Object.values(roleData));
 
@@ -163,11 +170,11 @@ export default function AdminAnalyticsPage() {
                     </CardDescription>
                 </div>
                 <div className="flex items-center gap-1 p-1 rounded-lg bg-muted">
-                    <Button size="sm" variant={viewMode === 'table' ? 'secondary' : 'ghost'} onClick={() => setViewMode('table')}>
+                    <Button size="sm" variant={viewMode === 'table' ? 'default' : 'ghost'} onClick={() => setViewMode('table')}>
                         <TableIcon className="mr-2 h-4 w-4" />
                         Table
                     </Button>
-                    <Button size="sm" variant={viewMode === 'chart' ? 'secondary' : 'ghost'} onClick={() => setViewMode('chart')}>
+                    <Button size="sm" variant={viewMode === 'chart' ? 'default' : 'ghost'} onClick={() => setViewMode('chart')}>
                         <PieChartIcon className="mr-2 h-4 w-4" />
                         Chart
                     </Button>
