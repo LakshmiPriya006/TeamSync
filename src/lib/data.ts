@@ -288,10 +288,20 @@ export async function getAllTasksForUser(userId: string): Promise<SerializableTa
     const querySnapshot = await getDocs(q);
     const tasks = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task));
     
+    const tasksWithAssigner = await Promise.all(
+        tasks.map(async (task) => {
+            if (task.assignedBy && !task.isPersonal) {
+                const assigner = await getUser(task.assignedBy);
+                return { ...task, assignedByName: assigner?.name };
+            }
+            return task;
+        })
+    );
+    
     // Sort in code to avoid needing a composite index for this query.
-    return tasks
+    return tasksWithAssigner
       .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
-      .map(serializeTask);
+      .map(task => serializeTask(task as Task & { assignedByName?: string }));
 }
 
 export async function createTask(task: Omit<Task, 'id' | 'createdAt'>) {

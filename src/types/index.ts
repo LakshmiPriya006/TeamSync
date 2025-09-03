@@ -61,6 +61,7 @@ export interface Task {
   status: TaskStatus;
   createdAt: Timestamp;
   dueDate?: Timestamp;
+  assignedByName?: string;
 }
 
 export type SerializableTask = Omit<Task, 'createdAt' | 'dueDate'> & {

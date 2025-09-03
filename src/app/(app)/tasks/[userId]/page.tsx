@@ -6,7 +6,7 @@ import { AppUser, SerializableTask, TaskStatus } from '@/types';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, User, ListTodo, Calendar, AlertCircle, CheckCircle2, Timer, Circle, User as UserIcon, FilePenLine } from 'lucide-react';
+import { ArrowLeft, User, ListTodo, Calendar, AlertCircle, CheckCircle2, Timer, Circle, User as UserIcon, FilePenLine, UserSquare } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
@@ -55,7 +55,7 @@ function TaskCard({ task }: { task: SerializableTask }) {
                             </Badge>
                         </div>
                         <p className="text-sm text-muted-foreground mt-1">{task.description}</p>
-                        <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-xs text-muted-foreground">
                             {dueDate && (
                                 <div className={cn("flex items-center gap-1.5", isOverdue && "text-destructive font-medium")}>
                                     {isOverdue ? <AlertCircle className="h-4 w-4" /> : <Calendar className="h-4 w-4" />}
@@ -66,6 +66,12 @@ function TaskCard({ task }: { task: SerializableTask }) {
                                 <div className="flex items-center gap-1.5">
                                 <div className={cn("h-2 w-2 rounded-full", statusColors[task.status])} />
                                 <span className="capitalize">{task.status.replace('-', ' ')}</span>
+                                </div>
+                            )}
+                             {task.assignedByName && (
+                                <div className="flex items-center gap-1.5">
+                                    <UserSquare className="h-4 w-4" />
+                                    <span>Assigned by: <span className="font-medium">{task.assignedByName}</span></span>
                                 </div>
                             )}
                         </div>
