@@ -407,28 +407,68 @@ export async function getOrganizationBranchForUser(userId: string): Promise<User
     allUsersMap.forEach(u => userNodes.set(u.uid, { ...serializeUser(u), children: [] }));
     
     // Build the full tree structure first to establish all parent-child relationships
+    const roots: UserNode[] = [];
     userNodes.forEach(node => {
         if (node.managerId && userNodes.has(node.managerId)) {
             userNodes.get(node.managerId)!.children.push(node);
+        } else {
+            roots.push(node);
         }
     });
 
     const currentUserNode = userNodes.get(userId)!;
-    
-    // A manager can see their full branch downwards and their reporting line upwards.
-    let topManager = currentUserNode;
-    const visited = new Set<string>();
-    while (topManager.managerId && userNodes.has(topManager.managerId)) {
-        if(visited.has(topManager.uid)) break; // cycle detection
-        visited.add(topManager.uid);
-        const parent = userNodes.get(topManager.managerId);
-        if (parent) {
-            topManager = parent;
-        } else {
-            break;
+
+    // A manager can see their full branch downwards.
+    const teamMembers = await getTeamForManager(userId);
+    if (teamMembers.length > 0) {
+        // Find the user's top-most manager in the hierarchy to show the full branch.
+        let topManager = currentUserNode;
+        const visited = new Set<string>();
+        while (topManager.managerId && userNodes.has(topManager.managerId)) {
+            if(visited.has(topManager.uid)) break; // cycle detection
+            visited.add(topManager.uid);
+            const parent = userNodes.get(topManager.managerId);
+            if (parent) {
+                topManager = parent;
+            } else {
+                break;
+            }
         }
+        return [topManager];
+    } else {
+        // For individual contributors, show reporting line up and coworkers.
+        const branchNodes = new Map<string, UserNode>();
+        
+        // Add user and their upward chain
+        let current: UserNode | undefined = currentUserNode;
+        while (current) {
+            // We need a fresh copy of the node to avoid modifying the main `userNodes` map
+            const freshNode = { ...userNodes.get(current.uid)!, children: [] };
+            branchNodes.set(current.uid, freshNode);
+            current = current.managerId ? userNodes.get(current.managerId) : undefined;
+        }
+
+        // Add coworkers
+        if (currentUserNode.managerId) {
+            const manager = userNodes.get(currentUserNode.managerId);
+            manager?.children.forEach(child => {
+                if (child.uid !== userId) {
+                    branchNodes.set(child.uid, { ...child, children: [] });
+                }
+            });
+        }
+
+        // Reconstruct the tree for the branch
+        const branchRoots: UserNode[] = [];
+        branchNodes.forEach(node => {
+            if (node.managerId && branchNodes.has(node.managerId)) {
+                branchNodes.get(node.managerId)!.children.push(node);
+            } else {
+                branchRoots.push(node);
+            }
+        });
+        return branchRoots;
     }
-    return [topManager];
 }
 
 
@@ -457,3 +497,6 @@ export async function getAllUsersAnalytics(days: number): Promise<AllUsersAnalyt
 
     return allAnalytics.filter(Boolean).sort((a,b) => a.name.localeCompare(b.name)) as AllUsersAnalyticsData[];
 }
+
+
+    
