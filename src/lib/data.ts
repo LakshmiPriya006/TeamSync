@@ -407,74 +407,30 @@ export async function getOrganizationBranchForUser(userId: string): Promise<User
     allUsersMap.forEach(u => userNodes.set(u.uid, { ...serializeUser(u), children: [] }));
     
     // Build the full tree structure first to establish all parent-child relationships
-    const roots: UserNode[] = [];
     userNodes.forEach(node => {
         if (node.managerId && userNodes.has(node.managerId)) {
             userNodes.get(node.managerId)!.children.push(node);
-        } else {
-            roots.push(node);
         }
     });
 
     const currentUserNode = userNodes.get(userId)!;
 
-    // A manager can see their full branch downwards, including their own reporting line.
-    const teamMembers = await getTeamForManager(userId);
-    if (teamMembers.length > 0) {
-        // Find the user's top-most manager in the hierarchy.
-        let topManager = currentUserNode;
-        const visited = new Set<string>();
-        while (topManager.managerId && userNodes.has(topManager.managerId)) {
-            if(visited.has(topManager.uid)) break; // cycle detection
-            visited.add(topManager.uid);
-            const parent = userNodes.get(topManager.managerId);
-            if (parent) {
-                // Ensure the parent's children array is the one from the fully built tree
-                const originalParent = userNodes.get(parent.uid);
-                if (originalParent) {
-                    topManager = originalParent;
-                } else {
-                    break;
-                }
-            } else {
-                break;
-            }
-        }
-        return [topManager];
-    } else {
-        // For individual contributors, show reporting line up and coworkers.
-        const branchNodes = new Map<string, UserNode>();
+    // Find the user's top-most manager in the hierarchy.
+    let topManager = currentUserNode;
+    const visited = new Set<string>(); // cycle detection
+    while (topManager.managerId && userNodes.has(topManager.managerId)) {
+        if(visited.has(topManager.uid)) break; 
+        visited.add(topManager.uid);
         
-        // Add user and their upward chain
-        let current: UserNode | undefined = currentUserNode;
-        while (current) {
-            // We need a fresh copy of the node to avoid modifying the main `userNodes` map
-            const freshNode = { ...userNodes.get(current.uid)!, children: [] };
-            branchNodes.set(current.uid, freshNode);
-            current = current.managerId ? userNodes.get(current.managerId) : undefined;
+        const parent = userNodes.get(topManager.managerId);
+        if (parent) {
+            topManager = parent;
+        } else {
+            break;
         }
-
-        // Add coworkers
-        if (currentUserNode.managerId) {
-            const manager = userNodes.get(currentUserNode.managerId);
-            manager?.children.forEach(child => {
-                if (child.uid !== userId) {
-                    branchNodes.set(child.uid, { ...child, children: [] });
-                }
-            });
-        }
-
-        // Reconstruct the tree for the branch
-        const branchRoots: UserNode[] = [];
-        branchNodes.forEach(node => {
-            if (node.managerId && branchNodes.has(node.managerId)) {
-                branchNodes.get(node.managerId)!.children.push(node);
-            } else {
-                branchRoots.push(node);
-            }
-        });
-        return branchRoots;
     }
+    
+    return [topManager];
 }
 
 
