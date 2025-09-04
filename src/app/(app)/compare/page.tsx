@@ -169,4 +169,5 @@ export default function ComparePage() {
         <Suspense fallback={<div>Loading...</div>}>
             <ComparisonView />
         </Suspense>
-    
+    );
+}
