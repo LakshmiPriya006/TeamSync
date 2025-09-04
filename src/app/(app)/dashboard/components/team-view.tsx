@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useAuth } from '@/components/auth-provider';
@@ -8,7 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getDashboardData } from '@/lib/data';
 import { AppUser } from '@/types';
-import { Building, GitMerge, Users } from 'lucide-react';
+import { Building, GitMerge, Users, Globe } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -16,6 +17,7 @@ type TeamData = {
   manager: AppUser | null;
   team: AppUser[];
   coworkers: AppUser[];
+  allUsers?: AppUser[];
 };
 
 function getInitials(name: string) {
@@ -53,8 +55,8 @@ export function TeamView({ userId }: { userId: string }) {
     async function fetchData() {
       try {
         setLoading(true);
-        const { manager, team, coworkers } = await getDashboardData(userId);
-        setData({ manager, team, coworkers });
+        const { manager, team, coworkers, allUsers } = await getDashboardData(userId);
+        setData({ manager, team, coworkers, allUsers });
       } catch (error) {
         console.error("Failed to fetch team data", error);
       } finally {
@@ -78,6 +80,8 @@ export function TeamView({ userId }: { userId: string }) {
       </Card>
     );
   }
+
+  const hasTeamData = data?.manager || (data?.team && data.team.length > 0) || (data?.coworkers && data.coworkers.length > 0);
 
   return (
     <Card>
@@ -117,7 +121,7 @@ export function TeamView({ userId }: { userId: string }) {
 
         {data?.coworkers && data.coworkers.length > 0 && (
           <>
-            <Separator />
+            {(data.manager || (data.team && data.team.length > 0)) && <Separator />}
             <div>
               <h4 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
                 <Users className="h-4 w-4"/>
@@ -131,11 +135,27 @@ export function TeamView({ userId }: { userId: string }) {
             </div>
           </>
         )}
+        
+        {!hasTeamData && data?.allUsers && data.allUsers.length > 0 && (
+            <div>
+              <h4 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
+                <Globe className="h-4 w-4"/>
+                All Employees
+                </h4>
+              <div className="space-y-1 max-h-80 overflow-y-auto pr-2">
+                {data.allUsers.map((member) => (
+                  <UserListItem key={member.uid} user={member} isTeamMember={false}/>
+                ))}
+              </div>
+            </div>
+        )}
 
-        {!data?.manager && (!data?.team || data.team.length === 0) && (!data?.coworkers || data.coworkers.length === 0) && (
+        {!hasTeamData && (!data?.allUsers || data.allUsers.length === 0) && (
             <p className="text-sm text-muted-foreground text-center py-4">Your organization chart is currently empty.</p>
         )}
       </CardContent>
     </Card>
   );
 }
+
+    

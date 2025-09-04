@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import {
@@ -273,6 +274,7 @@ export async function getDashboardData(userId: string): Promise<{
   coworkers: AppUser[];
   assignedTasks: SerializableTask[];
   personalTasks: SerializableTask[];
+  allUsers?: AppUser[]; // Optional field for top-level users
 }> {
   const user = await getUser(userId);
   if (!user) {
@@ -291,7 +293,7 @@ export async function getDashboardData(userId: string): Promise<{
   
   // Admin user should not have a team view, just personal tasks.
   if (user.role === 'admin') {
-    return { user, manager: null, team: [], coworkers: [], assignedTasks: [], personalTasks };
+    return { user, manager: null, team: [], coworkers: [], assignedTasks: [], personalTasks, allUsers: await getActiveUsers() };
   }
   
   let manager: AppUser | null = null;
@@ -314,6 +316,13 @@ export async function getDashboardData(userId: string): Promise<{
     coworkers = coworkersSnapshot.docs
       .map(doc => doc.data() as AppUser)
       .filter(coworker => coworker.uid !== userId);
+  }
+
+  // If user has no manager, no team, and no coworkers, they might be a top-level user.
+  // In that case, give them a view of all active users.
+  if (!manager && team.length === 0 && coworkers.length === 0) {
+      const allUsers = await getActiveUsers();
+      return { user, manager, team, coworkers, assignedTasks, personalTasks, allUsers };
   }
   
 
@@ -563,5 +572,7 @@ export async function getAllUsersAnalytics(days: number): Promise<AllUsersAnalyt
     return allAnalytics.filter(Boolean).sort((a,b) => a.name.localeCompare(b.name)) as AllUsersAnalyticsData[];
 }
 
+
+    
 
     
