@@ -79,7 +79,7 @@ export default function RoleHierarchyPage() {
               <p className="text-muted-foreground">A visual guide to the defined reporting structure based on roles.</p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 ml-auto">
             <Button onClick={() => setIsEditing(!isEditing)} variant={isEditing ? "default" : "outline"}>
                 {isEditing ? <X className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
                 {isEditing ? "Finish Editing" : "Edit Roles"}
