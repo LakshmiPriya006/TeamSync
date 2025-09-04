@@ -148,7 +148,7 @@ export function AppSidebar() {
             <span className="text-xs text-muted-foreground truncate">{appUser?.email}</span>
           </div>
         </div>
-        <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => auth.signOut()}>
+        <Button variant="destructive" className="w-full justify-start gap-2" onClick={() => auth.signOut()}>
           <LogOut className="h-4 w-4" />
           <span>Logout</span>
         </Button>
