@@ -31,7 +31,7 @@ const formatRole = (role: string) => {
 
 function UserListItem({ user, isTeamMember }: { user: AppUser, isTeamMember: boolean }) {
   const { isManager } = useAuth();
-  const href = isManager && isTeamMember ? `/assign-task/${user.uid}` : `/profiles#${user.uid}`;
+  const href = isManager && isTeamMember ? `/assign-task/${user.uid}` : `/profile/${user.uid}`;
   return (
     <Link href={href} className="flex items-center gap-3 p-2 -mx-2 rounded-md hover:bg-accent/50 transition-colors">
       <Avatar className="h-9 w-9">
@@ -142,7 +142,7 @@ export function TeamView({ userId }: { userId: string }) {
                 <Globe className="h-4 w-4"/>
                 All Employees
                 </h4>
-              <div className="space-y-1 max-h-80 overflow-y-auto pr-2">
+              <div className="space-y-1 max-h-96 overflow-y-auto pr-2">
                 {data.allUsers.map((member) => (
                   <UserListItem key={member.uid} user={member} isTeamMember={false}/>
                 ))}
