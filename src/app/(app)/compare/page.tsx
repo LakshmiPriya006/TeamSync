@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Award, BarChart, Briefcase, GitMerge, Users } from 'lucide-react';
-import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend } from 'recharts';
 
 type ComparisonData = {
     user: SerializableAppUser;
@@ -33,10 +33,13 @@ function ComparisonCard({ data }: { data: ComparisonData }) {
     const { user, analytics } = data;
     
     const analyticsChartData = [
-        { name: 'Completed', value: analytics.completed, fill: 'hsl(var(--chart-2))' },
-        { name: 'In Progress', value: analytics.inProgress, fill: 'hsl(var(--primary))' },
-        { name: 'Not Started', value: analytics.notStarted, fill: 'hsl(var(--muted-foreground))' },
-        { name: 'Overdue', value: analytics.overdue, fill: 'hsl(var(--destructive))' },
+        { 
+            name: 'Stats', 
+            completed: analytics.completed, 
+            inProgress: analytics.inProgress,
+            notStarted: analytics.notStarted,
+            overdue: analytics.overdue
+        },
     ];
 
     return (
@@ -76,9 +79,9 @@ function ComparisonCard({ data }: { data: ComparisonData }) {
                     </h4>
                     <div className="h-40">
                          <ResponsiveContainer width="100%" height="100%">
-                            <RechartsBarChart data={analyticsChartData} layout="vertical" margin={{ left: -10 }}>
-                                <XAxis type="number" hide />
-                                <YAxis type="category" dataKey="name" hide />
+                            <RechartsBarChart data={analyticsChartData} layout="horizontal" margin={{ left: 10, right: 10 }}>
+                                <XAxis type="category" dataKey="name" hide />
+                                <YAxis type="number" allowDecimals={false} />
                                 <Tooltip
                                      contentStyle={{
                                         background: "hsl(var(--background))",
@@ -87,7 +90,11 @@ function ComparisonCard({ data }: { data: ComparisonData }) {
                                         fontSize: '12px'
                                     }}
                                 />
-                                <Bar dataKey="value" radius={[4, 4, 4, 4]} barSize={20} />
+                                <Legend wrapperStyle={{fontSize: '12px', paddingTop: '10px'}}/>
+                                <Bar dataKey="completed" name="Completed" fill="hsl(var(--chart-2))" stackId="a" />
+                                <Bar dataKey="inProgress" name="In Progress" fill="hsl(var(--primary))" stackId="a" />
+                                <Bar dataKey="notStarted" name="Not Started" fill="hsl(var(--muted-foreground))" stackId="a" />
+                                <Bar dataKey="overdue" name="Overdue" fill="hsl(var(--destructive))" stackId="a" />
                             </RechartsBarChart>
                         </ResponsiveContainer>
                     </div>
