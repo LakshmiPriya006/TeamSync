@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -31,9 +32,9 @@ const formatRole = (role: string) => {
 
 function ComparisonCard({ user }: { user: SerializableAppUser }) {
     return (
-        <Card className="flex flex-col h-full">
-            <CardHeader className="items-center text-center">
-                <Avatar className="w-24 h-24 mb-4 border-4 border-background ring-2 ring-primary">
+        <Card className="flex flex-col h-full overflow-hidden">
+            <CardHeader className="items-center text-center bg-muted/50 pb-6">
+                <Avatar className="w-20 h-20 mb-4 border-4 border-background ring-2 ring-primary">
                     <AvatarImage src={user.photoURL ?? ''} alt={user.name} />
                     <AvatarFallback className="text-3xl">{getInitials(user.name)}</AvatarFallback>
                 </Avatar>
@@ -46,9 +47,9 @@ function ComparisonCard({ user }: { user: SerializableAppUser }) {
                     </div>
                 )}
             </CardHeader>
-            <CardContent className="flex-1 space-y-6">
+            <CardContent className="flex-1 space-y-6 p-6">
                 <div className="space-y-3">
-                    <h4 className="font-semibold text-sm flex items-center gap-2">
+                    <h4 className="font-semibold text-sm flex items-center gap-2 text-muted-foreground">
                         <Award className="h-4 w-4 text-primary" />
                         Skills
                     </h4>
@@ -85,10 +86,10 @@ function PerformanceComparisonChart({ data }: { data: ComparisonData[] }) {
             <CardContent>
                 <div className="h-96">
                     <ResponsiveContainer width="100%" height="100%">
-                        <RechartsBarChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                        <RechartsBarChart data={chartData} layout="horizontal" margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
                             <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                            <YAxis allowDecimals={false} />
+                            <YAxis dataKey="name" type="category" tick={{ fontSize: 12 }} />
+                            <XAxis type="number" allowDecimals={false} />
                             <Tooltip
                                 contentStyle={{
                                     background: "hsl(var(--background))",
